@@ -1,0 +1,198 @@
+// my planner 아이폰 위젯 (Scriptable 앱용)
+// 1) 아래 두 값을 firebase-config.js에 넣은 값과 똑같이 채우세요.
+const PROJECT_ID = "planner-2fe95";   // firebase-config.js 의 projectId
+const API_KEY = "AIzaSyAIpvk5o34_4os4uVvZrK69uWMEy8zrdw8";      // firebase-config.js 의 apiKey
+// 2) 홈 화면 위젯 편집 > Parameter 에 사이트의 '계정 · 위젯'에서 복사한 위젯 키를 붙여 넣으세요.
+//    중간(4x2) 크기는 할 일, 큰(4x4) 크기는 타임테이블, 작은(2x2) 크기는 다음 일정이 나와요.
+//    크기와 상관없이 고르고 싶으면 Parameter를  키|todo  또는  키|time  으로 적어요.
+
+const dark = Device.isUsingDarkAppearance();
+const C = {
+  bg: new Color(dark ? "#0f2030" : "#ffffff"),
+  ink: new Color(dark ? "#e3f0f9" : "#0f2a3d"),
+  mut: new Color(dark ? "#8faac0" : "#617d90"),
+  line: new Color(dark ? "#1b3347" : "#dbe9f4"),
+  sky: new Color(dark ? "#5ab6f5" : "#2b90dc"),
+  green: new Color("#1f9d6a"),
+};
+const [KEY, MODE] = (args.widgetParameter || "").split("|").map(s => s.trim());
+const fam = config.widgetFamily || "large";
+const mode = fam === "small" ? "small" : (MODE || (fam === "large" || fam === "extraLarge" ? "time" : "todo"));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const DN = ["일", "월", "화", "수", "목", "금", "토"];
+const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+
+async function load() {
+  if (!KEY || !PROJECT_ID || !API_KEY) throw new Error("setup");
+  const fm = FileManager.local(), path = fm.joinPath(fm.cacheDirectory(), "my-planner-widget.json");
+  try {
+    const r = new Request(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/widgets/${encodeURIComponent(KEY)}?key=${API_KEY}`);
+    r.timeoutInterval = 10;
+    const j = await r.loadJSON();
+    if (!j.fields || !j.fields.json) throw new Error("nokey");
+    const data = JSON.parse(j.fields.json.stringValue);
+    fm.writeString(path, JSON.stringify(data));
+    return data;
+  } catch (e) {
+    if (e.message === "nokey") throw e;
+    if (fm.fileExists(path)) return JSON.parse(fm.readString(path));
+    throw e;
+  }
+}
+
+function todayList(data) {
+  const d = (data.days || {})[ymd(now)] || { t: [], r: [] };
+  const list = [
+    ...d.t.filter(x => !x.ev).map(x => ({ ...x, k: "t" })),
+    ...d.r.filter(x => !x.fx).map(x => ({ ...x, k: "r" })),
+  ];
+  list.sort((a, b) => (a.d - b.d) || ((a.s ?? 2000) - (b.s ?? 2000)));
+  return { d, list, left: list.filter(x => !x.d).length };
+}
+
+function header(w, title, right) {
+  const h = w.addStack(); h.centerAlignContent();
+  const t = h.addText(title); t.font = Font.boldSystemFont(15); t.textColor = C.ink;
+  h.addSpacer();
+  const r = h.addText(right); r.font = Font.semiboldSystemFont(13); r.textColor = C.sky;
+}
+
+function row(st, x, size) {
+  const r = st.addStack(); r.centerAlignContent(); r.spacing = 6;
+  const sym = SFSymbol.named(x.d ? "checkmark.circle.fill" : "circle");
+  sym.applyFont(Font.systemFont(size));
+  const im = r.addImage(sym.image); im.imageSize = new Size(size + 2, size + 2);
+  im.tintColor = x.d ? C.green : new Color(x.c || "#2b90dc");
+  const t = r.addText(x.n); t.font = Font.semiboldSystemFont(size); t.lineLimit = 1;
+  t.textColor = x.d ? C.mut : C.ink;
+  r.addSpacer();
+  if (x.s != null) { const tm = r.addText(hm(x.s)); tm.font = Font.systemFont(size - 2); tm.textColor = C.mut; }
+}
+
+const NB = {
+  bg: new Color(dark ? "#10283c" : "#e4f2fd"),
+  line: new Color(dark ? "#5ab6f5" : "#1b6fb3"),
+  ink: new Color(dark ? "#e3f0f9" : "#123a63"),
+  mut: new Color(dark ? "#6f8fa8" : "#7d9bb5"),
+};
+function hline(st) { const l = st.addStack(); l.size = new Size(0, 1); l.backgroundColor = NB.line; l.addSpacer(); }
+function todoWidget(w, data) {
+  const { list, left } = todayList(data);
+  const big = fam === "large" || fam === "extraLarge";
+  const ROWS = big ? 9 : 4, RH = big ? 34 : 29;
+  const tasks = list.filter(x => x.k === "t");
+  const shown = [...tasks.filter(x => !x.d), ...tasks.filter(x => x.d)].slice(0, ROWS);
+  w.backgroundColor = NB.bg;
+  w.setPadding(0, 0, 0, 0);
+  const root = w.addStack();
+  // left label column
+  const lc = root.addStack(); lc.layoutVertically(); lc.size = new Size(92, 0); lc.setPadding(0, 14, 14, 10);
+  lc.addSpacer();
+  const t = lc.addText("to do"); t.font = Font.heavyRoundedSystemFont(24); t.textColor = NB.line; t.minimumScaleFactor = 0.7;
+  const dt = lc.addText(`${now.getMonth() + 1}/${now.getDate()} ${DN[now.getDay()]}`); dt.font = Font.semiboldSystemFont(12); dt.textColor = NB.mut;
+  lc.addSpacer();
+  const cnt = lc.addStack(); cnt.addSpacer();
+  const c = cnt.addText(String(tasks.filter(x => !x.d).length)); c.font = Font.boldRoundedSystemFont(24); c.textColor = NB.line;
+  // divider
+  const dv = root.addStack(); dv.size = new Size(1.5, 0); dv.backgroundColor = NB.line; dv.addSpacer();
+  // rows
+  const rc = root.addStack(); rc.layoutVertically();
+  const top = rc.addStack(); top.size = new Size(0, big ? 26 : 20); top.addSpacer();
+  hline(rc);
+  for (let i = 0; i < ROWS; i++) {
+    const x = shown[i];
+    const r = rc.addStack(); r.size = new Size(0, RH); r.centerAlignContent(); r.setPadding(0, 12, 0, 12); r.spacing = 9;
+    if (x) {
+      const sym = SFSymbol.named(x.d ? "checkmark.square" : "square"); sym.applyFont(Font.mediumSystemFont(17));
+      const im = r.addImage(sym.image); im.imageSize = new Size(19, 19); im.tintColor = NB.line;
+      const tx = r.addText(x.n); tx.font = Font.semiboldSystemFont(15); tx.lineLimit = 1;
+      tx.textColor = x.d ? NB.mut : NB.ink;
+      if (x.i && data.site) r.url = data.site + "#done-" + encodeURIComponent(x.i);
+    } else if (i === 0) {
+      const tx = r.addText(tasks.length ? "오늘 할 일을 다 끝냈어요" : "오늘 할 일이 없어요"); tx.font = Font.mediumSystemFont(14); tx.textColor = NB.mut;
+    }
+    r.addSpacer();
+    hline(rc);
+  }
+  rc.addSpacer();
+}
+
+function lanes(bs) {
+  bs.sort((a, b) => a.s - b.s || b.e - a.e);
+  let grp = [], end = -1;
+  const flush = () => { const L = []; for (const b of grp) { let i = L.findIndex(e => e <= b.s); if (i < 0) { i = L.length; L.push(0) } L[i] = b.e; b.l = i } for (const b of grp) b.n = L.length; grp = [] };
+  for (const b of bs) { if (b.s >= end && grp.length) flush(); grp.push(b); end = Math.max(end, b.e) }
+  if (grp.length) flush();
+  return bs;
+}
+
+function timeWidget(w, data) {
+  const { d, list, left } = todayList(data);
+  header(w, `${now.getMonth() + 1}/${now.getDate()} (${DN[now.getDay()]}) 일정`, list.length ? `할 일 ${list.length - left}/${list.length}` : "");
+  w.addSpacer(6);
+  const W = 310, H = 290, LX = 36, HOURS = 10;
+  const sh = Math.max(0, Math.min(24 - HOURS, Math.floor(nowM / 60) - 1)), PH = H / HOURS;
+  const y = m => (m / 60 - sh) * PH;
+  const dc = new DrawContext(); dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = true;
+  dc.setFont(Font.systemFont(10));
+  for (let h = 0; h <= HOURS; h++) {
+    dc.setFillColor(C.line); dc.fillRect(new Rect(LX, h * PH, W - LX, 1));
+    if (h < HOURS) { dc.setTextColor(C.mut); dc.drawTextInRect(pad(sh + h), new Rect(0, h * PH - 1, LX - 6, 12)); }
+  }
+  const bs = [
+    ...d.t.filter(x => x.s != null).map(x => ({ t: x.n, s: x.s, e: Math.max(x.e ?? x.s + 60, x.s + 10), c: x.c, d: x.d })),
+    ...d.r.filter(x => x.s != null).map(x => ({ t: x.n, s: x.s, e: Math.max(x.e ?? x.s + 60, x.s + 10), c: x.c, d: x.d && !x.fx, fx: x.fx })),
+  ].filter(b => b.e > sh * 60 && b.s < (sh + HOURS) * 60);
+  for (const b of lanes(bs)) {
+    const top = Math.max(0, y(b.s)) + 1, bot = Math.min(H, y(b.e)) - 1, cw = (W - LX - 4) / b.n;
+    const x = LX + 3 + b.l * cw, h = Math.max(12, bot - top);
+    const col = new Color(b.fx ? (dark ? "#3a5064" : "#c9d6e0") : (b.c || "#2b90dc"));
+    const p = new Path(); p.addRoundedRect(new Rect(x, top, cw - 3, h), 5, 5);
+    dc.addPath(p); dc.setFillColor(new Color(col.hex, b.fx ? 0.35 : (b.d ? 0.34 : 0.18))); dc.fillPath();
+    if (!b.fx) { dc.setFillColor(col); dc.fillRect(new Rect(x, top, 3, h)); }
+    dc.setTextColor(b.fx ? C.mut : C.ink); dc.setFont(Font.semiboldSystemFont(11));
+    dc.drawTextInRect((b.d ? "✓ " : "") + b.t, new Rect(x + 7, top + 2, cw - 12, Math.min(h - 2, 28)));
+  }
+  if (nowM >= sh * 60 && nowM <= (sh + HOURS) * 60) {
+    dc.setFillColor(C.sky); dc.fillRect(new Rect(LX, y(nowM) - 1, W - LX, 2));
+    const p = new Path(); p.addEllipse(new Rect(LX - 4, y(nowM) - 4, 8, 8)); dc.addPath(p); dc.fillPath();
+  }
+  const im = w.addImage(dc.getImage()); im.centerAlignImage();
+  w.addSpacer();
+}
+
+function smallWidget(w, data) {
+  const { list } = todayList(data);
+  const t = w.addText("오늘"); t.font = Font.semiboldSystemFont(13); t.textColor = C.mut;
+  const tl = list.filter(x => x.k === "t"), tLeft = tl.filter(x => !x.d).length;
+  const n = w.addText(tl.length ? (tLeft ? `할 일 ${tLeft}개` : "다 끝냈어요") : "할 일 없음");
+  n.font = Font.boldSystemFont(22); n.textColor = C.ink; n.minimumScaleFactor = 0.7;
+  w.addSpacer(8);
+  const next = list.filter(x => !x.d && x.k === "t").slice(0, 3);
+  for (const x of next) { const r = w.addStack(); r.spacing = 5; r.centerAlignContent(); const sym = SFSymbol.named("square"); sym.applyFont(Font.systemFont(12)); const im = r.addImage(sym.image); im.imageSize = new Size(13, 13); im.tintColor = C.sky; const t = r.addText(x.n); t.font = Font.semiboldSystemFont(13); t.lineLimit = 1; t.textColor = C.ink; }
+  w.addSpacer();
+}
+
+const w = new ListWidget();
+w.backgroundColor = C.bg;
+w.setPadding(14, 16, 12, 16);
+w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+try {
+  const data = await load();
+  w.url = (data.site || "") + "#today";
+  if (mode === "small") smallWidget(w, data);
+  else if (mode === "time") timeWidget(w, data);
+  else todoWidget(w, data);
+} catch (e) {
+  const msg = e.message === "setup" ? "스크립트 맨 위 PROJECT_ID와 API_KEY를 채우고, 위젯 Parameter에 위젯 키를 넣어 주세요."
+    : e.message === "nokey" ? "위젯 키를 찾지 못했어요. 사이트의 '계정 · 위젯'에서 키를 다시 복사해 주세요."
+    : "데이터를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.";
+  const t = w.addText(msg); t.font = Font.systemFont(13); t.textColor = C.mut;
+}
+if (config.runsInWidget) Script.setWidget(w);
+else if (mode === "time") await w.presentLarge();
+else if (mode === "small") await w.presentSmall();
+else await w.presentMedium();
+Script.complete();
