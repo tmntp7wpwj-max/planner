@@ -330,6 +330,13 @@ function norm(v){
   return['item','routine','goal'].includes(v.kind)?v:null;
 }
 
+/* ---------- auto update: reload when a newer index.html is on the server ---------- */
+const APPV='12.17-12';
+async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
+  if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
+setTimeout(checkUpdate,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+
 /* ---------- storage (Firebase) ---------- */
 const CFG=window.FIREBASE_CONFIG||{};
 let user=null,meta={},unsub=null,needLogin=false,lastPush='',pushT=null;
@@ -410,7 +417,7 @@ async function login(){
 function openAccount(){
   if(!user){modal(`<h2>계정 · 위젯</h2><p class="hint">${CFG.apiKey?'로그인하면 휴대폰, 아이패드, 노트북에서 같은 데이터를 써요.':'아직 Firebase 설정 전이라 이 브라우저에만 저장돼요. 설정 안내서의 2단계를 따라 firebase-config.js를 채워 주세요.'}</p><div class="act"><span class="sp"></span><button type="button" class="gst">닫기</button></div>`);return}
   const show=()=>{modal(`<h2>계정 · 위젯</h2>
-  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-11)</span></p>
+  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 ${APPV})</span></p>
   <label>위젯 키 (Scriptable 위젯의 Parameter에 붙여 넣기)<input id="wk" readonly value="${esc(meta.widgetKey||'')}"></label>
   <p class="hint">키를 아는 사람은 위젯에 보이는 오늘·이번 주 일정 요약을 볼 수 있어요. 키가 새어 나갔다면 새 키를 만들고 위젯의 Parameter를 바꿔 주세요.</p>
   <div class="act"><button type="button" class="del" id="lo">로그아웃</button><span class="sp"></span><button type="button" class="gst" id="nk">새 키 만들기</button><button type="button" class="pri" id="cp">키 복사</button></div>`);
