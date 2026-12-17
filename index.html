@@ -242,6 +242,8 @@ details summary::-webkit-details-marker{display:none}
 .md input,.md select{min-width:0;max-width:100%;display:block}
 .md input[type=date],.md input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;line-height:44px}
 .md input::-webkit-date-and-time-value{text-align:left}
+@media(max-width:480px){.md .two{grid-template-columns:minmax(0,1fr)}}
+.md label{min-width:0;overflow:hidden}
 .md .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .md .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:40px}
 .md .chk input{width:22px;height:22px;accent-color:var(--sky)}
@@ -344,7 +346,8 @@ const hist=[];let noHist=false,toastT=null;
 function remember(id){if(noHist)return;hist.push({id,prev:DOC[id]?JSON.parse(JSON.stringify(DOC[id])):null});if(hist.length>60)hist.shift();showToast()}
 function save(o){remember(o.id);DOC[o.id]=o;db?put(T+'/'+o.id,o):saveLocal();render();pushWidget()}
 function drop(id){remember(id);delete DOC[id];db?put(T+'/'+id,null):saveLocal();render();pushWidget()}
-function undo(){const h=hist.pop();if(!h)return;noHist=true;try{h.prev?save(h.prev):drop(h.id)}finally{noHist=false}
+function batch(fn){const n=hist.length;fn();if(hist.length-n>1){const g=hist.splice(n);hist.push({group:g})}}
+function undo(){const h=hist.pop();if(!h)return;noHist=true;try{for(const x of (h.group?h.group.slice().reverse():[h]))x.prev?save(x.prev):drop(x.id)}finally{noHist=false}
   const t=$('#toast');if(t){t.querySelector('span').textContent='되돌렸어요';t.querySelector('button').hidden=!hist.length;clearTimeout(toastT);t.classList.add('show');toastT=setTimeout(()=>t.classList.remove('show'),2500)}}
 function showToast(){const t=$('#toast');if(!t)return;t.querySelector('span').textContent='저장했어요';t.querySelector('button').hidden=false;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),6000)}
 const SITE=()=>location.origin+location.pathname;
@@ -382,7 +385,7 @@ async function boot(){
   firebase.auth().getRedirectResult().catch(e=>setSync('로그인하지 못했어요 ('+e.code+')',1));
   firebase.auth().onAuthStateChanged(u=>{
     if(unsub){unsub();unsub=null}
-    DOC={};meta={};lastPush='';
+    DOC={};meta={};lastPush='';fresh=false;
     if(!u){user=null;db=null;needLogin=true;ready=true;setSync('로그인이 필요해요');render();return}
     user=u;db=fs;needLogin=false;ready=false;T='users/'+u.uid+'/docs';render();
     const slow=setTimeout(()=>{if(!ready)setSync('불러오는 데 오래 걸리고 있어요',1)},10000);
@@ -392,7 +395,7 @@ async function boot(){
       for(const p in pend){const id=p.slice(T.length+1);if(id==='_meta')continue;if(pend[p]===null)delete n[id];else n[id]=pend[p]}
       for(const p in busy)if(busy[p]){const id=p.slice(T.length+1);if(DOC[id])n[id]=DOC[id]}
       DOC=n;if(!ready){ready=true;setSync('저장됨 · 모든 기기에 동기화')}
-      if(!snap.metadata.fromCache)migrate();
+      if(!snap.metadata.fromCache){fresh=true;migrate()}
       if(dg)dirty=true;else render();
       applyDone();pushWidget();
     },e=>{clearTimeout(slow);setSync('불러오지 못했어요 ('+(e.code||'오류')+')',1)});
@@ -405,7 +408,7 @@ async function login(){
 function openAccount(){
   if(!user){modal(`<h2>계정 · 위젯</h2><p class="hint">${CFG.apiKey?'로그인하면 휴대폰, 아이패드, 노트북에서 같은 데이터를 써요.':'아직 Firebase 설정 전이라 이 브라우저에만 저장돼요. 설정 안내서의 2단계를 따라 firebase-config.js를 채워 주세요.'}</p><div class="act"><span class="sp"></span><button type="button" class="gst">닫기</button></div>`);return}
   const show=()=>{modal(`<h2>계정 · 위젯</h2>
-  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-6)</span></p>
+  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-10)</span></p>
   <label>위젯 키 (Scriptable 위젯의 Parameter에 붙여 넣기)<input id="wk" readonly value="${esc(meta.widgetKey||'')}"></label>
   <p class="hint">키를 아는 사람은 위젯에 보이는 오늘·이번 주 일정 요약을 볼 수 있어요. 키가 새어 나갔다면 새 키를 만들고 위젯의 Parameter를 바꿔 주세요.</p>
   <div class="act"><button type="button" class="del" id="lo">로그아웃</button><span class="sp"></span><button type="button" class="gst" id="nk">새 키 만들기</button><button type="button" class="pri" id="cp">키 복사</button></div>`);
@@ -496,13 +499,18 @@ function openPick(d,c,m){
   const tk=items().filter(o=>isTask(o)&&!o.done&&!(o.scope==='d'&&o.date!==d)&&!(o.scope==='w'&&o.week!==wk))
     .sort((x,y)=>({d:0,w:1,n:2}[x.scope]-{d:0,w:1,n:2}[y.scope])||(x.ord||0)-(y.ord||0));
   const rs=routines().filter(r=>!r.fixed&&rOn(r,d)&&(a?!rDone(r,d):true));
+  const byS=(x,y)=>(x.start??2000)-(y.start??2000);
+  const pb=a?dayItems(d).filter(o=>o.type==='block'&&o.start!=null).sort(byS):[];
+  const pe=a?dayItems(d).filter(o=>o.type==='event').sort(byS):[];
   const lab={d:md(d)+' 할 일',w:'이번 주 할 일',n:'기한 없는 할 일'};
   let last='';
-  const row=(k,o,sub)=>`<button type="button" class="li tx pk" data-pk="${k}" data-id="${esc(o.id)}" style="width:100%;text-align:left"><i class="dot" style="background:${cOf(o)}"></i><span style="flex:1"><b>${esc(o.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+  const row=(k,o,sub)=>`<button type="button" class="li tx pk" data-pk="${k}" data-id="${esc(o.id)}" style="width:100%;text-align:left"><i class="dot" style="background:${k==='b'?bColor(o):cOf(o)}"></i><span style="flex:1"><b>${esc(k==='b'?bTitle(o):o.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
   modal(`<h2>${hm(m)} ${a?'에 실제로 한 일':'시간표에 넣기'}</h2>
-  <p class="hint">${DN[wd(d)]}요일 ${md(d)} · 밥, 이동, 샤워 같은 일상은 ‘새 일정’으로, 공부처럼 할 일 목록에 있는 일은 아래에서 골라요. 같은 할 일을 여러 시간대에 넣어도 할 일 목록에는 한 번만 보여요.</p>
-  <button type="button" class="pri" id="p-new" style="width:100%">${IC.plus}새 일정 (시간표에만)</button>
-  <div style="max-height:42vh;overflow:auto">
+  <p class="hint">${DN[wd(d)]}요일 ${md(d)} · ${a?'계획했던 일정이나 약속, 할 일을 고르면 이 시간에 실제로 한 것으로 기록돼요. 계획에 없던 일은 ‘새로 기록’을 눌러요.':'밥, 이동, 샤워 같은 일상은'} ${a?'':'‘새 일정’으로, 공부처럼 할 일 목록에 있는 일은 아래에서 골라요. 같은 할 일을 여러 시간대에 넣어도 할 일 목록에는 한 번만 보여요.'}</p>
+  <button type="button" class="pri" id="p-new" style="width:100%">${IC.plus}${a?'새로 기록 (시간표에만)':'새 일정 (시간표에만)'}</button>
+  <div style="max-height:46vh;overflow:auto">
+  ${pb.length?`<p class="sub">시간표 일정 (계획한 일)</p>${pb.map(o=>row('b',o,`계획 ${hm(o.start)}–${hm(o.end??o.start+60)}`+(o.actualStart!=null?` · 이미 ${hm(o.actualStart)}에 기록함 (한 번 더 기록돼요)`:''))).join('')}`:''}
+  ${pe.length?`<p class="sub">약속</p>${pe.map(o=>row('b',o,(o.start!=null?`계획 ${hm(o.start)}`:'')+(o.actualStart!=null?` · 이미 ${hm(o.actualStart)}에 기록함`:''))).join('')}`:''}
   ${tk.map(o=>{const h=o.scope!==last?`<p class="sub">${lab[o.scope]}</p>`:'';last=o.scope;return h+row('i',o,'')}).join('')}
   ${rs.length?`<p class="sub">루틴 · 습관</p>${rs.map(r=>row('r',r,r.start!=null?(a?'오늘 한 것으로 체크':`매주 같은 시간으로 옮겨져요 (지금 ${hm(r.start)})`):'시간 정하기')).join('')}`:''}
   </div>
@@ -510,7 +518,10 @@ function openPick(d,c,m){
   $('#p-new').onclick=()=>openItem({kind:'item',type:'block',scope:'d',date:d,start:a?null:m,end:a?null:m+60,done:a,actualStart:a?m:null,actualEnd:a?m+60:null});
   ov.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{
     const o=DOC[b.dataset.id];if(!o)return;
-    if(b.dataset.pk==='i')save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:o.id,title:o.title,scope:'d',date:d,week:'',
+    if(b.dataset.pk==='b'){const len=o.start!=null&&o.end!=null?Math.max(10,o.end-o.start):60;
+      if(o.actualStart==null)save({...o,actualStart:m,actualEnd:Math.min(1440,m+len),done:true});
+      else save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:o.type==='block'?(o.link||''):'',title:bTitle(o),color:o.color||(o.type==='event'?cOf(o):''),goal:o.goal||'',scope:'d',date:d,week:'',start:null,end:null,actualStart:m,actualEnd:Math.min(1440,m+len),done:true})}
+    else if(b.dataset.pk==='i')save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:o.id,title:o.title,scope:'d',date:d,week:'',
       start:a?null:m,end:a?null:m+60,actualStart:a?m:null,actualEnd:a?m+60:null,done:a,goal:'',color:''});
     else{if(a){const log={...(o.log||{})};log[d]=true;save({...o,log})}
       else{const len=o.start!=null&&o.end!=null?o.end-o.start:60;save({...o,start:m,end:Math.min(1440,m+len)})}}
@@ -694,6 +705,12 @@ function openItem(o){
     if(s!=null&&(en==null||en<=s))en=Math.min(1440,s+60);if(s==null)en=null;
     if(as!=null&&(ae==null||ae<=as))ae=Math.min(1440,as+60);if(as==null)ae=null;
     const done=$('#e-dn').checked||as!=null;
+    if(!isNew&&o.type==='block'&&T==='task'){
+      // a timetable block turned into a to-do: make the to-do, keep the block on the timetable linked to it
+      batch(()=>{const tid=nid();
+        save({kind:'item',type:'task',id:tid,ord:Date.now(),title:t.slice(0,120),scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',start:null,end:null,done:false,actualStart:null,actualEnd:null,goal:v('e-g'),color:pv(),deadline:$('#e-dl').checked});
+        save({...o,link:tid,title:t.slice(0,120),color:'',goal:''})});
+      close();return}
     save({...o,kind:'item',id:o.id||nid(),ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
       start:sc==='d'?s:null,end:sc==='d'?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:T==='task'&&$('#e-dl').checked});close()};
   const x=$('#e-x');if(x)x.onclick=()=>{drop(o.id);close()};
@@ -751,8 +768,8 @@ document.addEventListener('click',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))close();
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!ov.classList.contains('show')){e.preventDefault();undo()}});
 $('#undoBtn').onclick=undo;
-let pDone=null;
-function applyDone(){if(!pDone||!ready||needLogin)return;const o=DOC[pDone];if(!o)return;pDone=null;save({...o,done:!o.done})}
+let pDone=null,fresh=false;
+function applyDone(){if(!pDone||!ready||needLogin||(db&&!fresh))return;const o=DOC[pDone];if(!o)return;pDone=null;save({...o,done:!o.done});const t=$('#toast');if(t)t.querySelector('span').textContent=(!o.done?'체크했어요: ':'체크를 풀었어요: ')+o.title}
 function route(){let h=location.hash.slice(1);
   if(h.startsWith('done-')){pDone=h.slice(5);h='today';try{history.replaceState(null,'','#today')}catch(e){}}
   view=['home','today','week','month'].includes(h)?h:'home';render();applyDone()}
