@@ -125,7 +125,7 @@ main{padding:22px clamp(14px,2.4vw,32px) 40px}
 .col.act{background:color-mix(in srgb,var(--soft) 45%,transparent)}
 .now{position:absolute;left:0;right:0;height:2px;background:var(--skyd);z-index:5;pointer-events:none}
 .now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--skyd)}
-.blk{position:absolute;border-radius:9px;background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;font-size:13px;line-height:1.3;touch-action:none;cursor:grab;z-index:3;user-select:none;-webkit-user-select:none}
+.blk{position:absolute;border-radius:9px;background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;font-size:13px;line-height:1.3;touch-action:pan-y;cursor:grab;z-index:3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .blk.done{background:color-mix(in srgb,var(--c) 26%,var(--card))}
 .blk.drag{z-index:9;box-shadow:0 8px 24px rgba(20,60,100,.25);cursor:grabbing;opacity:.95}
 .blk b{display:flex;gap:5px;align-items:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -239,6 +239,9 @@ details summary::-webkit-details-marker{display:none}
 .md label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .md input:not([type=checkbox]),.md select{height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
 .md [hidden]{display:none!important}
+.md input,.md select{min-width:0;max-width:100%;display:block}
+.md input[type=date],.md input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;line-height:44px}
+.md input::-webkit-date-and-time-value{text-align:left}
 .md .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .md .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;min-height:40px}
 .md .chk input{width:22px;height:22px;accent-color:var(--sky)}
@@ -389,7 +392,7 @@ async function login(){
 function openAccount(){
   if(!user){modal(`<h2>계정 · 위젯</h2><p class="hint">${CFG.apiKey?'로그인하면 휴대폰, 아이패드, 노트북에서 같은 데이터를 써요.':'아직 Firebase 설정 전이라 이 브라우저에만 저장돼요. 설정 안내서의 2단계를 따라 firebase-config.js를 채워 주세요.'}</p><div class="act"><span class="sp"></span><button type="button" class="gst">닫기</button></div>`);return}
   const show=()=>{modal(`<h2>계정 · 위젯</h2>
-  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요.</p>
+  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-5)</span></p>
   <label>위젯 키 (Scriptable 위젯의 Parameter에 붙여 넣기)<input id="wk" readonly value="${esc(meta.widgetKey||'')}"></label>
   <p class="hint">키를 아는 사람은 위젯에 보이는 오늘·이번 주 일정 요약을 볼 수 있어요. 키가 새어 나갔다면 새 키를 만들고 위젯의 Parameter를 바꿔 주세요.</p>
   <div class="act"><button type="button" class="del" id="lo">로그아웃</button><span class="sp"></span><button type="button" class="gst" id="nk">새 키 만들기</button><button type="button" class="pri" id="cp">키 복사</button></div>`);
@@ -441,11 +444,15 @@ document.addEventListener('pointerdown',e=>{
   const c=b.parentElement.dataset.c;
   if(b.dataset.k!=='item'){dg={tap:1,o,x:e.clientX,y:e.clientY};return}
   const a=c==='a',s=a?o.actualStart:o.start,en=(a?o.actualEnd:o.end)??s+60;
-  dg={o,b,c,rz:!!e.target.closest('.rz'),x:e.clientX,y:e.clientY,s,en,ns:s,ne:en,nd:o.date,moved:false};
-  try{b.setPointerCapture(e.pointerId)}catch(x){}
+  const touch=e.pointerType!=='mouse';
+  dg={o,b,c,rz:!!e.target.closest('.rz'),x:e.clientX,y:e.clientY,s,en,ns:s,ne:en,nd:o.date,moved:false,touch,armed:!touch};
+  if(touch)dg.timer=setTimeout(()=>{if(dg&&dg.b===b&&!dg.armed){dg.armed=true;dg.x=dg.lx??dg.x;dg.y=dg.ly??dg.y;b.classList.add('drag');try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}}},420);
+  else try{b.setPointerCapture(e.pointerId)}catch(x){}
 });
+document.addEventListener('touchmove',e=>{if(dg&&dg.armed&&dg.touch)e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{
   if(!dg||dg.tap)return;const dx=e.clientX-dg.x,dy=e.clientY-dg.y;
+  if(dg.touch&&!dg.armed){if(Math.hypot(dx,dy)>8){clearTimeout(dg.timer);dg=null}else{dg.lx=e.clientX;dg.ly=e.clientY}return}
   if(!dg.moved&&Math.hypot(dx,dy)<6)return;
   if(!dg.moved){dg.moved=true;dg.b.classList.add('drag')}
   e.preventDefault();
@@ -458,7 +465,8 @@ document.addEventListener('pointermove',e=>{
   const sm=dg.b.querySelector('small');if(sm)sm.textContent=`${hm(dg.ns)}–${hm(dg.ne)}`;
 },{passive:false});
 const endDrag=e=>{
-  if(!dg)return;const d=dg;dg=null;
+  if(!dg)return;const d=dg;dg=null;clearTimeout(d.timer);
+  if(d.touch&&d.armed&&!d.moved){d.b.classList.remove('drag');if(dirty){dirty=false;render()}return}
   if(d.tap){if(e.type==='pointerup'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)openRoutine(d.o);return}
   if(!d.moved){if(dirty){dirty=false;render()}if(e.type==='pointerup')openItem(d.o);return}
   const o={...d.o};
@@ -576,7 +584,7 @@ function todayV(){
     <div style="min-width:180px"><b style="font-size:28px">${st.pct}%</b> <span style="color:var(--mut);font-size:14px">할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</span><div class="bar" style="margin-top:6px"><i style="width:${st.pct}%"></i></div></div></div>
   <div class="tg"><div class="tw" id="tw">${grid([{d,c:'p'},{d,c:'a'}],'<div class="colh">계획한 일</div><div class="colh">실제로 한 일</div>')}</div>
    <div class="side2"><section class="card">${todoCard(d,'open')}</section><section class="card">${routineCard(d)}</section></div></div>
-  <p class="hint" style="margin-top:10px">빈 칸을 누르면 할 일·루틴 목록에서 골라 넣거나 새로 만들 수 있어요. 블록은 끌어서 옮기고, 아래 끝을 끌면 길이가 바뀌어요.</p>`}
+  <p class="hint" style="margin-top:10px">빈 칸을 누르면 할 일·루틴 목록에서 골라 넣거나 새로 만들 수 있어요. 블록은 끌어서(휴대폰은 길게 누른 뒤 끌어서) 옮기고, 아래 끝을 끌면 길이가 바뀌어요.</p>`}
 function weekV(){
   const w=mon(cur),ds=[...Array(7)].map((_,i)=>addD(w,i)),td=today();
   const head=ds.map(x=>{const s=stats(x),n=dayTasks(x).length;const lab=x<=td?(s.tot?`실행률 ${s.pct}%`:'—'):`Task ${n}개`;
