@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#eef6fd">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef6fd,#09151f);--card:light-dark(#ffffff,#0f2030);--ink:light-dark(#0f2a3d,#e3f0f9);--mut:light-dark(#617d90,#8faac0);--line:light-dark(#dbe9f4,#1b3347);--soft:light-dark(#e4f2fd,#13304a);--sky:light-dark(#2b90dc,#5ab6f5);--skyd:light-dark(#1b6fb3,#8ccdfa);--acc:#ff7a59;--fx1:light-dark(#f3f7fa,#132636);--fx2:light-dark(#e9f0f5,#0f2030);--HH:56px}
+:root{color-scheme:light dark;--bg:light-dark(#eef6fd,#09151f);--card:light-dark(#ffffff,#0f2030);--ink:light-dark(#0f2a3d,#e3f0f9);--mut:light-dark(#617d90,#8faac0);--line:light-dark(#dbe9f4,#1b3347);--soft:light-dark(#e4f2fd,#13304a);--sky:light-dark(#2b90dc,#5ab6f5);--skyd:light-dark(#1b6fb3,#8ccdfa);--acc:#ff7a59;--fx1:light-dark(#f3f7fa,#132636);--fx2:light-dark(#e9f0f5,#0f2030);--HH:84px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
@@ -136,6 +136,9 @@ main{padding:22px clamp(14px,2.4vw,32px) 40px}
 .blk.fx{background:repeating-linear-gradient(135deg,var(--fx1) 0 7px,var(--fx2) 7px 14px);border:1px solid var(--line);color:var(--mut);cursor:pointer;touch-action:auto;z-index:2}
 .blk.fx b{font-weight:500}
 .rz{position:absolute;left:0;right:0;bottom:0;height:12px;cursor:ns-resize}
+.blk.sm{padding:1px 7px}.blk.sm em{font-style:normal;font-weight:400;color:var(--mut);margin-left:4px;flex:none}
+.blk.xs{padding:0 6px;border-radius:5px;border-left-width:3px;font-size:12px;line-height:1;display:flex;align-items:center}.blk.xs b{align-items:center}.blk.xs b{height:100%;font-weight:600}
+.blk.xs .ck{width:11px;height:11px}.blk.xs .rz{height:6px}.blk.xs .rp{display:none}
 .ck{width:16px;height:16px;border-radius:50%;background:#1f9d6a;color:#fff;display:grid;place-items:center;flex:none}
 </style>
 
@@ -296,7 +299,7 @@ const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>ymd(new Date());
 const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const md=s=>{const d=parse(s);return (d.getMonth()+1)+'월 '+d.getDate()+'일'};
-const HH=56;
+const HH=84;
 const IC={
  chk:'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
  big:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
@@ -331,7 +334,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.17-12';
+const APPV='12.17-13';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -449,9 +452,9 @@ function blocksFor(d,c){
     bs.push({k:'routine',id:r.id,s:r.start,e:Math.max(r.end??r.start+60,r.start+10),t:r.title,c:cOf(r),done:done&&!r.fixed,fx:r.fixed,sub:`${hm(r.start)}–${hm(r.end??r.start+60)}`})
   }
   return lanes(bs).map(b=>{
-    const top=b.s/60*HH,h=Math.max(22,(b.e-b.s)/60*HH-2);
-    return `<div class="blk${b.done?' done':''}${b.fx?' fx':''}${b.k==='routine'&&!b.fx?' rt':''}" data-k="${b.k}" data-id="${esc(b.id)}" style="top:${top}px;height:${h}px;left:calc(${b.l/b.n*100}% + 3px);width:calc(${100/b.n}% - 6px);--c:${b.c}">
-      <b>${b.done?`<i class="ck">${IC.chk}</i>`:''}<span>${esc(b.t)}</span></b>${h>34?`<small>${esc(b.sub)}</small>`:''}${b.k==='routine'&&!b.fx?`<i class="rp">${IC.rep}</i>`:''}${b.k==='item'?'<i class="rz"></i>':''}</div>`}).join('')}
+    const top=b.s/60*HH+1,h=Math.max(8,(b.e-b.s)/60*HH-2),sz=h<20?' xs':h<34?' sm':'';
+    return `<div title="${esc(b.t+' '+b.sub)}" class="blk${sz}${b.done?' done':''}${b.fx?' fx':''}${b.k==='routine'&&!b.fx?' rt':''}" data-k="${b.k}" data-id="${esc(b.id)}" style="top:${top}px;height:${h}px;left:calc(${b.l/b.n*100}% + 3px);width:calc(${100/b.n}% - 6px);--c:${b.c}">
+      <b>${b.done?`<i class="ck">${IC.chk}</i>`:''}<span>${esc(b.t)}</span>${sz===' sm'?`<em>${esc(b.sub)}</em>`:''}</b>${!sz?`<small>${esc(b.sub)}</small>`:''}${b.k==='routine'&&!b.fx?`<i class="rp">${IC.rep}</i>`:''}${b.k==='item'?'<i class="rz"></i>':''}</div>`}).join('')}
 function grid(cols,head){
   const n=cols.length,gc=`52px repeat(${n},minmax(0,1fr))`,td=today(),nm=nowM();
   const hasToday=cols.some(c=>c.d===td);
@@ -486,7 +489,7 @@ document.addEventListener('pointermove',e=>{
   else{const len=dg.en-dg.s;dg.ns=Math.min(1440-len,Math.max(0,dg.s+dm));dg.ne=dg.ns+len;
     if(dg.c==='w'){const cl=document.elementsFromPoint(e.clientX,e.clientY).find(el=>el.classList&&el.classList.contains('col'));
       if(cl&&cl.dataset.c==='w'&&cl!==dg.b.parentElement){cl.appendChild(dg.b);dg.nd=cl.dataset.d;dg.b.style.left='3px';dg.b.style.width='calc(100% - 6px)'}}}
-  dg.b.style.top=dg.ns/60*HH+'px';dg.b.style.height=Math.max(22,(dg.ne-dg.ns)/60*HH-2)+'px';
+  dg.b.style.top=dg.ns/60*HH+'px';dg.b.style.height=Math.max(8,(dg.ne-dg.ns)/60*HH-2)+'px';
   const sm=dg.b.querySelector('small');if(sm)sm.textContent=`${hm(dg.ns)}–${hm(dg.ne)}`;
 },{passive:false});
 const endDrag=e=>{
