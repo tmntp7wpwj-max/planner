@@ -260,6 +260,13 @@ details summary::-webkit-details-marker{display:none}
 .del{border:0;background:none;color:#d4533c;min-height:46px;padding:0 10px;border-radius:12px}
 .hint{font-size:13px;color:var(--mut);margin:-4px 0 0}
 </style>
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);z-index:40;background:#10283c;color:#fff;border-radius:14px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(10,40,70,.3);transition:transform .2s;font-size:15px}
+#toast.show{transform:translate(-50%,0)}
+#toast button{border:0;background:#5ab6f5;color:#06243a;font-weight:700;border-radius:10px;min-height:40px;padding:0 16px}
+@media(max-width:759px){#toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+</style>
+<div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -333,8 +340,13 @@ async function run(p){if(busy[p])return;busy[p]=1;setSync('저장 중…');
     catch(e){setSync('저장하지 못했어요. 인터넷 연결을 확인해 주세요',1)}}
   busy[p]=0}
 function saveLocal(){try{localStorage.setItem('myplanner2',JSON.stringify(DOC));setSync('Firebase 설정 전 · 이 브라우저에만 저장돼요',1)}catch(e){setSync('저장할 수 없는 환경이에요',1)}}
-function save(o){DOC[o.id]=o;db?put(T+'/'+o.id,o):saveLocal();render();pushWidget()}
-function drop(id){delete DOC[id];db?put(T+'/'+id,null):saveLocal();render();pushWidget()}
+const hist=[];let noHist=false,toastT=null;
+function remember(id){if(noHist)return;hist.push({id,prev:DOC[id]?JSON.parse(JSON.stringify(DOC[id])):null});if(hist.length>60)hist.shift();showToast()}
+function save(o){remember(o.id);DOC[o.id]=o;db?put(T+'/'+o.id,o):saveLocal();render();pushWidget()}
+function drop(id){remember(id);delete DOC[id];db?put(T+'/'+id,null):saveLocal();render();pushWidget()}
+function undo(){const h=hist.pop();if(!h)return;noHist=true;try{h.prev?save(h.prev):drop(h.id)}finally{noHist=false}
+  const t=$('#toast');if(t){t.querySelector('span').textContent='되돌렸어요';t.querySelector('button').hidden=!hist.length;clearTimeout(toastT);t.classList.add('show');toastT=setTimeout(()=>t.classList.remove('show'),2500)}}
+function showToast(){const t=$('#toast');if(!t)return;t.querySelector('span').textContent='저장했어요';t.querySelector('button').hidden=false;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),6000)}
 const SITE=()=>location.origin+location.pathname;
 
 /* widget feed: a small summary doc that the iPhone widget reads with its key */
@@ -353,12 +365,13 @@ function pushWidget(){
 function newKey(){const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('')}
 
 function migrate(){
+  noHist=true;try{
   for(const o of items()){
     if(!isTask(o)||o.scope!=='d'||(o.start==null&&o.actualStart==null))continue;
     save({kind:'item',type:'block',id:'b_'+o.id,ord:o.ord||Date.now(),link:o.id,title:o.title,scope:'d',date:o.date,week:'',start:o.start,end:o.end,
       actualStart:o.actualStart??null,actualEnd:o.actualEnd??null,done:o.actualStart!=null,goal:'',color:''});
     save({...o,start:null,end:null,actualStart:null,actualEnd:null});
-  }}
+  }}finally{noHist=false}}
 async function boot(){
   if(!CFG.apiKey||!window.firebase){
     try{const v=JSON.parse(localStorage.getItem('myplanner2')||'{}');for(const k in v){const o=norm(v[k]);if(o)DOC[o.id]=o}}catch(e){}
@@ -392,7 +405,7 @@ async function login(){
 function openAccount(){
   if(!user){modal(`<h2>계정 · 위젯</h2><p class="hint">${CFG.apiKey?'로그인하면 휴대폰, 아이패드, 노트북에서 같은 데이터를 써요.':'아직 Firebase 설정 전이라 이 브라우저에만 저장돼요. 설정 안내서의 2단계를 따라 firebase-config.js를 채워 주세요.'}</p><div class="act"><span class="sp"></span><button type="button" class="gst">닫기</button></div>`);return}
   const show=()=>{modal(`<h2>계정 · 위젯</h2>
-  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-5)</span></p>
+  <p style="margin:0">${esc(user.email||'')} 로 로그인했어요. <span style="color:var(--mut);font-size:13px">(버전 12.17-6)</span></p>
   <label>위젯 키 (Scriptable 위젯의 Parameter에 붙여 넣기)<input id="wk" readonly value="${esc(meta.widgetKey||'')}"></label>
   <p class="hint">키를 아는 사람은 위젯에 보이는 오늘·이번 주 일정 요약을 볼 수 있어요. 키가 새어 나갔다면 새 키를 만들고 위젯의 Parameter를 바꿔 주세요.</p>
   <div class="act"><button type="button" class="del" id="lo">로그아웃</button><span class="sp"></span><button type="button" class="gst" id="nk">새 키 만들기</button><button type="button" class="pri" id="cp">키 복사</button></div>`);
@@ -735,7 +748,9 @@ document.addEventListener('click',e=>{
   else if(ds.pick){cur=ds.pick;render()}
   else if(ds.day){cur=ds.day;location.hash='today';if(view==='today')render()}
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('show'))close();
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!ov.classList.contains('show')){e.preventDefault();undo()}});
+$('#undoBtn').onclick=undo;
 let pDone=null;
 function applyDone(){if(!pDone||!ready||needLogin)return;const o=DOC[pDone];if(!o)return;pDone=null;save({...o,done:!o.done})}
 function route(){let h=location.hash.slice(1);
