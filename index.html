@@ -495,6 +495,33 @@ input,textarea{caret-color:var(--skyd)}
 .gb>i.hh{height:0!important;border-radius:0!important;display:block}
 .tw .gb,.tw .thd,.tw .hrs{background:var(--card)!important}
 .tw .col{background:none!important}
+
+/* ---- 8pt spacing system: 8 inside a group, 16 card padding, 24 between groups ---- */
+:root{--s1:8px;--s2:16px;--s3:24px}
+main{padding:var(--s3) var(--s3) 48px!important}
+@media(max-width:759px){main{padding:var(--s2) var(--s2) calc(96px + env(safe-area-inset-bottom))!important}}
+.card{padding:var(--s2)!important;border-radius:16px!important}
+.hg,.tg,.side2{gap:var(--s3)!important}
+.hg{margin-top:0!important}
+.ph{gap:var(--s1)!important;margin:0 0 var(--s3)!important;padding:0 var(--s2)}
+.vh{margin:0 0 var(--s3)!important}
+.ch{margin:0 0 var(--s1)!important;min-height:24px}
+.tabs{margin:0 0 var(--s1)!important}
+.top{gap:var(--s1) var(--s2)!important;margin:0 0 var(--s3)!important}
+.wk>.vh,.mw{gap:var(--s3)!important}
+/* touch targets: 48 for actions, 8 between */
+.md .act{gap:var(--s1)}
+.md .act button{min-height:48px;padding:0 var(--s2)}
+.md input:not([type=checkbox]),.md select{height:48px!important}
+.md{gap:var(--s2)!important;padding-left:var(--s2)!important;padding-right:var(--s2)!important}
+.md .two{gap:var(--s1)!important}
+.ph .ib{width:44px!important;height:44px!important;min-width:44px!important}
+.ph .chip{min-height:44px!important}
+.ph .vseg button{min-height:40px!important}
+.phr{gap:var(--s1)!important}
+.li{min-height:48px!important;gap:var(--s1)!important}
+.li .cb{margin:0 4px 0 0}
+.tabs button{min-height:36px!important}
 </style>
 <div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
@@ -562,7 +589,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-21';
+const APPV='12.18-22';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -916,7 +943,7 @@ function gbar(ds,lab){const{gm,tot}=gMins(ds);
 function taskRow(o){const g=gOf(o.goal);const t=o.start!=null?hm(o.start):'';
   return `<div class="li${o.done?' dn':''}">${o.type==='event'?'<span style="width:28px;flex:none"></span>':`<button class="cb${o.done?' on':''}" data-tg="${esc(o.id)}" aria-label="완료">${o.done?IC.big:''}</button>`}<i class="dot" style="background:${cOf(o)}"></i>
   <button class="tx" data-ed="${esc(o.id)}"><b>${esc(o.title)}</b>${g?`<small>${esc(g.title)}</small>`:''}</button>${o.type==='event'?'<span class="tag">이벤트</span>':''}${t?`<span class="tm">${t}</span>`:''}</div>`}
-const dLabel=d=>`${md(d)} ${DN[wd(d)]}요일`;
+const dLabel=d=>`${md(d)} (${DN[wd(d)]})`;
 function nextEv(){const td=today(),nm=nowM();
   const c=[...dayItems(td).filter(o=>o.start!=null&&o.start>nm&&!o.done).map(o=>({s:o.start,t:bTitle(o)})),...dayRout(td).filter(r=>r.start!=null&&r.start>nm&&!rDone(r,td)).map(r=>({s:r.start,t:r.title}))].sort((a,b)=>a.s-b.s)[0];
   return c?`<p class="next"><span>다음</span> <b>${hm(c.s)} ${esc(c.t)}</b></p>`:''}
