@@ -127,6 +127,7 @@ main{padding:22px clamp(14px,2.4vw,32px) 40px}
 .col:first-of-type{border-left:0}
 .col.tdc{background:color-mix(in srgb,var(--sky) 5%,transparent)}
 .col.act{background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.hh{position:absolute;left:52px;right:0;height:0;border-top:1px dashed color-mix(in srgb,var(--line) 80%,var(--mut) 20%);pointer-events:none;z-index:0}
 .now{position:absolute;left:0;right:0;height:2px;background:var(--skyd);z-index:5;pointer-events:none}
 .now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--skyd)}
 .blk{position:absolute;border-radius:9px;background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;font-size:13px;line-height:1.3;touch-action:pan-y;cursor:grab;z-index:3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -260,6 +261,9 @@ details summary::-webkit-details-marker{display:none}
 .dc .bb .p{left:0;right:0;background:var(--soft);border:1px solid var(--sky)}
 .dc .bb .a{left:20%;right:20%;background:var(--sky)}
 .dc small{font-size:13px;color:var(--mut);white-space:nowrap}.dc em{font-style:normal;font-size:13px;font-weight:700;color:#1a8a5d;min-height:16px}
+.fcs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 12px}.fcs small{color:var(--mut);font-size:13px;margin-right:4px}
+.fc{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:none;border-radius:999px;min-height:34px;padding:0 12px 0 8px;font-size:14px;color:var(--mut)}
+.fc i{width:12px;height:12px;border-radius:50%;background:var(--c,var(--line))}.fc.on{border-color:var(--c);color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--c) 12%,transparent)}
 .dy.hr .dc{cursor:default}.dy.hr .bb{width:80%}
 .dc.tdd small{color:var(--skyd);font-weight:700}
 .cr{display:grid;grid-template-columns:minmax(70px,140px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -287,6 +291,7 @@ details summary::-webkit-details-marker{display:none}
 /* modal */
 #ov{position:fixed;inset:0;z-index:50;background:rgba(10,30,50,.42);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}
 #ov.show{display:flex}
+.md .ck2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}.md .ck2[hidden]{display:none!important}
 .md{background:var(--card);border-radius:22px;padding:22px;width:min(520px,100%);display:grid;gap:12px;box-shadow:0 24px 60px rgba(10,40,70,.3)}
 .md h2{margin:0;font-size:22px}
 .md label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
@@ -345,7 +350,10 @@ const wd=s=>(parse(s).getDay()+6)%7;
 const mon=s=>addD(s,-wd(s));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm=m=>{m=Math.max(0,Math.min(1439,m|0));return pad(Math.floor(m/60))+':'+pad(m%60)};
-const toM=v=>{if(!v)return null;const[a,b]=v.split(':').map(Number);return isNaN(a)?null:a*60+(b||0)};
+const toM=v=>{if(v==null)return null;v=String(v).trim();if(!v)return null;
+  const pm=/오후|pm/i.test(v),am=/오전|am/i.test(v);let d=v.replace(/시\s*/g,':').replace(/분/g,'').replace(/[^0-9:]/g,'');let h,mi;
+  if(d.includes(':')){const[x,y]=d.split(':');h=+x;mi=+(y||0)}else if(/^\d{1,2}$/.test(d)){h=+d;mi=0}else if(/^\d{3,4}$/.test(d)){h=+d.slice(0,-2);mi=+d.slice(-2)}else return null;
+  if(isNaN(h)||isNaN(mi))return null;if(pm&&h<12)h+=12;if(am&&h===12)h=0;if(h>24||mi>59||(h===24&&mi))return null;return h*60+mi};
 const fmt=m=>{const h=Math.floor(m/60),r=m%60;return h?(h+'시간'+(r?' '+r+'분':'')):r+'분'};
 const col=c=>PAL.includes(c)?c:PAL[0];
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -387,7 +395,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-5';
+const APPV='12.18-7';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -522,8 +530,9 @@ function grid(cols,head){
   const hasToday=cols.some(c=>c.d===td);
   let hrs='';for(let h=0;h<24;h++)if(!hasToday||Math.abs(h*60-nm)>=20)hrs+=`<span style="top:${h*HH}px">${pad(h)}:00</span>`;
   if(hasToday)hrs+=`<span class="nl" style="top:${nm/60*HH}px">${hm(nm)}</span>`;
+  let hh='';for(let h=0;h<24;h++)hh+=`<i class="hh" style="top:${(h+.5)*HH}px"></i>`;
   return `<div class="thd" style="grid-template-columns:${gc}"><div></div>${head}</div>
-  <div class="gb" style="grid-template-columns:${gc};height:${24*HH}px"><div class="hrs">${hrs}</div>
+  <div class="gb" style="grid-template-columns:${gc};height:${24*HH}px"><div class="hrs">${hrs}</div>${hh}
   ${cols.map(c=>`<div class="col${c.d===td?' tdc':''}${c.c==='a'?' act':''}" data-d="${c.d}" data-c="${c.c}">${blocksFor(c.d,c.c)}${c.d===td?`<div class="now" style="top:${nm/60*HH}px"></div>`:''}</div>`).join('')}</div>`}
 function scrollTT(el,d){if(!el)return;const m=d===today()?nowM()-120:7*60;el.scrollTop=Math.max(0,m/60*HH)}
 
@@ -607,8 +616,6 @@ const xo=new Set();
 const linkify=t=>esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g,'<br>');
 function badges(o){const sb=o.subs||[],sd=sb.filter(x=>x.d).length;let h='';
   if(o.post)h+=` <span class="bd${o.post>=3?' hot':''}">미룸 ${o.post}</span>`;
-  if(sb.length)h+=` <span class="bd">☑ ${sd}/${sb.length}</span>`;
-  if(o.note)h+=` <span class="bd">메모</span>`;
   if(o.imp||o.urg)h+=` <span class="bd q">${o.imp&&o.urg?'중요·긴급':o.imp?'중요':'긴급'}</span>`;
   return h}
 function subBox(o){return `<div class="sbx">${(o.subs||[]).map((x,i)=>`<label class="sbi${x.d?' dn':''}"><input type="checkbox" data-sub="${esc(o.id)}|${i}"${x.d?' checked':''}> ${esc(x.t)}</label>`).join('')}${o.note?`<p class="nt">${linkify(o.note)}</p>`:''}</div>`}
@@ -638,6 +645,14 @@ function openMatrix(){const td=today(),we=addD(mon(td),6);
   <div class="act"><span class="sp"></span><button type="button" class="gst">닫기</button></div>`);
   ov.querySelectorAll('[data-mxs]').forEach(sel=>sel.onchange=()=>{const o=DOC[sel.dataset.mxs];if(!o)return;const k=sel.value;
     save({...o,imp:k==='iu'||k==='i',urg:k==='iu'||k==='u',mx:!!k});const sc=ov.querySelector('.md').parentElement.scrollTop;openMatrix();ov.scrollTop=sc})}
+function insertTask(o){const d=cur,td=today();
+  const bs=dayItems(d).filter(x=>!isTask(x)&&x.start!=null);
+  let s=d===td?Math.ceil(nowM()/10)*10:9*60;
+  for(let k=0;k<200;k++){const hit=bs.find(x=>x.start<s+60&&(x.end??x.start+60)>s);if(!hit)break;s=hit.end??hit.start+60}
+  s=Math.min(s,1380);
+  save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:o.id,title:o.title,scope:'d',date:d,week:'',start:s,end:Math.min(1440,s+60),actualStart:null,actualEnd:null,done:false,goal:'',color:''});
+  say(`시간표 ${hm(s)}에 넣었어요. 끌어서 시간을 옮길 수 있어요`);
+  setTimeout(()=>{const t=$('#tw');if(t)t.scrollTop=Math.max(0,(s-60)/60*HH)},50)}
 function todoCard(d,mode){
   const wk=mon(d),we=addD(wk,6),td=today();
   const T=items().filter(isTask);
@@ -651,7 +666,7 @@ function todoCard(d,mode){
   const when=o=>o.scope==='d'?`${parse(o.date).getMonth()+1}/${parse(o.date).getDate()} (${DN[wd(o.date)]})`:o.scope==='w'?`${parse(o.week).getMonth()+1}/${parse(o.week).getDate()} 주`:'';
   const row=(o,lt)=>{const g=gOf(o.goal);const t=todoTab==='d'&&!lt&&bt(o)!=null?hm(bt(o)):'';const meta=[todoTab!=='d'||lt?when(o):'',g?g.title:''].filter(Boolean).join(' · ');
     return `<div class="li${o.done?' dn':''}"><button class="cb${o.done?' on':''}" data-tg="${esc(o.id)}" aria-label="완료">${o.done?IC.big:''}</button><i class="dot" style="background:${cOf(o)}"></i>
-    <button class="tx" data-ed="${esc(o.id)}"><b>${esc(o.title)}</b>${meta||o.rep||o.post||o.note||(o.subs||[]).length?`<small>${o.rep?'↻ ':''}${esc(meta)}${badges(o)}</small>`:''}</button>${(o.subs||[]).length||o.note?`<button class="sx" data-sx="${esc(o.id)}" aria-label="펼치기">${xo.has(o.id)?'▴':'▾'}</button>`:''}<button class="st${o.star?' on':''}" data-star="${esc(o.id)}" aria-label="${o.star?'Big 3에서 빼기':'Big 3에 넣기'}">${o.star?'★':'☆'}</button>${!o.done&&!lt?`<button class="pp" data-pp="${esc(o.id)}" aria-label="미루기" title="미루기">↷</button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>${xo.has(o.id)?subBox(o):''}`};
+    <button class="tx" ${view==='today'&&!o.done?'data-ins':'data-ed'}="${esc(o.id)}" title="${view==='today'&&!o.done?'누르면 시간표에 넣어요':''}"><b>${esc(o.title)}</b>${meta||o.rep||o.post||o.imp||o.urg?`<small>${o.rep?'↻ ':''}${esc(meta)}${badges(o)}</small>`:''}</button><button class="st${o.star?' on':''}" data-star="${esc(o.id)}" aria-label="${o.star?'Big 3에서 빼기':'Big 3에 넣기'}">${o.star?'★':'☆'}</button>${!o.done&&!lt?`<button class="pp" data-pp="${esc(o.id)}" aria-label="미루기" title="미루기">↷</button>`:''}${view==='today'&&!o.done?`<button class="pp" data-ed="${esc(o.id)}" aria-label="수정" title="수정">✎</button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>`};
   const lab={d:d!==td?md(d):'오늘',w:'이번 주',f:'기한 할당',n:'기한 없음'};
   const empty={d:'이 날 할 일이 아직 없어요.',w:'이번 주에 할 일이 없어요. 이번 주 안에만 하면 되는 일을 적어 두세요.',f:'다음 주 이후로 기한이 정해진 할 일이 여기에 모여요.',n:'언젠가 할 일을 여기에 모아 두세요.'};
   return `<div class="ch"><h2>할 일</h2><span class="n">${done.length} / ${list.length}</span><span class="sp"></span><button class="lk" data-mx>매트릭스</button><button class="lk" data-add="${todoTab}">${IC.plus}추가</button></div>
@@ -772,7 +787,7 @@ function todayV(){
     <div style="min-width:180px"><b style="font-size:28px">${st.pct}%</b> <span style="color:var(--mut);font-size:14px">할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</span><div class="bar" style="margin-top:6px"><i style="width:${st.pct}%"></i></div></div></div>
   <div class="tg"><div class="tw" id="tw">${grid([{d,c:'p'},{d,c:'a'}],'<div class="colh">계획한 일</div><div class="colh">실제로 한 일</div>')}</div>
    <div class="side2"><section class="card">${big3(d)}</section><section class="card">${todoCard(d,'open')}</section><section class="card">${routineCard(d)}</section><section class="card">${reviewCard(d)}</section></div></div>
-  <p class="hint" style="margin-top:10px">빈 칸을 누르면 할 일·루틴 목록에서 골라 넣거나 새로 만들 수 있어요. 블록은 끌어서(휴대폰은 길게 누른 뒤 끌어서) 옮기고, 아래 끝을 끌면 길이가 바뀌어요.</p>`}
+  <p class="hint" style="margin-top:10px">오른쪽 할 일을 누르면 시간표 빈 시간에 바로 들어가요(수정은 ✎). 빈 칸을 누르면 골라 넣거나 새로 만들 수 있어요. 블록은 끌어서(휴대폰은 길게 누른 뒤 끌어서) 옮기고, 아래 끝을 끌면 길이가 바뀌어요.</p>`}
 function weekV(){
   const w=mon(cur),ds=[...Array(7)].map((_,i)=>addD(w,i)),td=today();
   const head=ds.map(x=>{const s=stats(x),n=dayTasks(x).length;const lab=x<=td?(s.tot?`실행률 ${s.pct}%`:'—'):`Task ${n}개`;
@@ -853,13 +868,16 @@ function statsV(){
     ${best?`<p class="hint" style="margin-top:10px">가장 많이 실행한 날: ${md(best)} (${DN[wd(best)]}) · ${fmt(per[best].a)}</p>`:''}
   </section>
   ${(()=>{const H=Array(24).fill(0);const add=(a,b)=>{for(let m=a;m<b;m+=5)H[Math.min(23,Math.floor(m/60))]+=5};
-    for(const o of items())if(!isTask(o)&&o.scope==='d'&&o.date>=a&&o.date<=b&&o.actualStart!=null)add(o.actualStart,o.actualEnd??o.actualStart+60);
-    for(const x of past)for(const r of dayRout(x))if(r.start!=null&&rDone(r,x))add(r.start,r.end??r.start+60);
+    const F=meta.focus||[],ok=c=>!F.length||F.includes(col(c)),used=new Set();
+    for(const o of items())if(!isTask(o)&&o.scope==='d'&&o.date>=a&&o.date<=b&&o.actualStart!=null){used.add(bColor(o));if(ok(bColor(o)))add(o.actualStart,o.actualEnd??o.actualStart+60)}
+    for(const x of past)for(const r of dayRout(x))if(r.start!=null&&rDone(r,x)){used.add(cOf(r));if(ok(cOf(r)))add(r.start,r.end??r.start+60)}
+    const chips=PAL.filter(c=>used.has(c)||F.includes(c)).map(c=>`<button class="fc${F.includes(c)?' on':''}" data-fc="${c}" style="--c:${c}"><i></i>${esc(catName(c))}</button>`).join('');
     const tot=H.reduce((p,c)=>p+c,0),hm2=Math.max(1,...H);let bi=0,bv=-1;for(let i=0;i<22;i++){const v=H[i]+H[i+1]+H[i+2];if(v>bv){bv=v;bi=i}}
     const nm=h=>h<12?`오전 ${h||12}시`:`오후 ${h===12?12:h-12}시`;
     return `<section class="card" style="margin-top:16px"><div class="ch"><h2>시간대별 집중</h2><span class="sp"></span><span class="n">${lab}</span></div>
+    ${chips?`<div class="fcs"><small>포함할 분류</small>${chips}${F.length?'<button class="fc" data-fc="">전체</button>':''}</div>`:''}
     ${tot?`<p style="margin:0 0 10px"><b style="color:var(--skyd)">${nm(bi)}–${nm(bi+3)}</b>에 가장 많이 했어요 · 이 시간대가 전체의 ${Math.round(bv/tot*100)}%</p>
-    <div class="dy hr" style="--n:24;height:150px">${H.map((v,i)=>`<div class="dc" title="${i}시 ${fmt(v)}"><span class="bb"><i class="a" style="height:${v/hm2*100}%;left:0;right:0;opacity:${i>=bi&&i<bi+3?1:.45}"></i></span><small>${i%3?'':i}</small></div>`).join('')}</div>`:'<p class="empty">실제로 한 시간을 기록하면 어느 시간대에 집중하는지 보여 줘요.</p>'}</section>`})()}
+    <div class="dy hr" style="--n:24;height:150px">${H.map((v,i)=>`<div class="dc" title="${i}시 ${fmt(v)}"><span class="bb"><i class="a" style="height:${v/hm2*100}%;left:0;right:0;opacity:${i>=bi&&i<bi+3?1:.45}"></i></span><small>${i%3?'&nbsp;':i}</small></div>`).join('')}</div>`:'<p class="empty">실제로 한 시간을 기록하면 어느 시간대에 집중하는지 보여 줘요.</p>'}</section>`})()}
   ${(()=>{const pp=items().filter(o=>isTask(o)&&!o.done&&(o.post||0)>=2).sort((x,y)=>y.post-x.post).slice(0,6);
     return pp.length?`<section class="card" style="margin-top:16px"><div class="ch"><h2>자주 미룬 할 일</h2></div>${pp.map(o=>`<div class="li"><button class="tx" data-ed="${esc(o.id)}"><b>${esc(o.title)}</b><small>더 작게 나누거나 매트릭스에서 우선순위를 다시 정해 보세요</small></button><span class="bd${o.post>=3?' hot':''}">미룸 ${o.post}</span></div>`).join('')}</section>`:''})()}
   <section class="card" style="margin-top:16px"><div class="ch"><h2>분류별 시간</h2><span class="sp"></span><span class="n">${lab}</span></div>
@@ -937,29 +955,18 @@ function openItem(o){
   <label>제목<input id="e-t" value="${esc(L?L.title:(o.title||''))}" maxlength="120" placeholder="예: 영어 단어 복습, 점심, 샤워" autocomplete="off"></label>
   <div class="two"><label class="g-t">언제<select id="e-sc"><option value="d"${o.scope==='d'?' selected':''}>날짜 지정</option><option value="w"${o.scope==='w'?' selected':''}>이번 주 중</option><option value="n"${o.scope==='n'?' selected':''}>기한 없음</option></select></label>
    <label>날짜<input type="date" id="e-d" value="${esc(o.date||cur)}"></label></div>
-  <div class="two g-tm"><label>계획 시작<input type="time" id="e-s" step="600" value="${o.start!=null?hm(o.start):''}"></label><label>계획 끝<input type="time" id="e-e" step="600" value="${o.end!=null?hm(o.end):''}"></label></div>
+  <div class="two g-tm"><label>계획 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-s" step="600" value="${o.start!=null?hm(o.start):''}"></label><label>계획 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-e" step="600" value="${o.end!=null?hm(o.end):''}"></label></div>
   <label class="chk"><input type="checkbox" id="e-dn"${o.done?' checked':''}> <span id="e-dnl">완료했어요</span></label>
-  <div class="two g-tm"><label>실제 시작<input type="time" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="time" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
+  <div class="two g-tm"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
   <label class="g-g">목표<select id="e-g">${gOpts(o.goal)}</select></label>
   ${palH(o.color||'')}
-  <label class="chk g-t"><input type="checkbox" id="e-dl"${o.deadline?' checked':''}> 마감 로드맵에 표시</label>
-  <label class="chk g-t"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더에 표시</label>
-  <label class="chk g-dd"><input type="checkbox" id="e-ddy"${o.dday?' checked':''}> 홈에 D-day로 크게 표시 (시험, 마감 등)</label>
-  <div class="two g-t"><label class="chk"><input type="checkbox" id="e-imp"${o.imp?' checked':''}> 중요</label><label class="chk"><input type="checkbox" id="e-urg"${o.urg?' checked':''}> 긴급</label></div>
+  <div class="ck2 g-t"><label class="chk"><input type="checkbox" id="e-dl"${o.deadline?' checked':''}> 마감 로드맵</label><label class="chk"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더</label></div>
+  <div class="ck2 g-dd"><label class="chk"><input type="checkbox" id="e-ddy"${o.dday?' checked':''}> D-day</label><label class="chk g-t"><input type="checkbox" id="e-imp"${o.imp?' checked':''}> 중요</label></div>
   ${o.post?`<p class="hint g-t" style="color:#d4533c">지금까지 ${o.post}번 미뤘어요.${o.post>=3?' 더 작게 나눠 보세요.':''}</p>`:''}
-  <label class="g-t">하위 할 일</label><div class="g-t" id="e-subs"></div>
-  <div class="g-t" style="display:flex;gap:8px"><input id="e-sub" placeholder="예: Part 5 풀기" maxlength="80" autocomplete="off"><button type="button" class="gst" id="e-sadd">추가</button></div>
-  <label class="g-t">메모<textarea id="e-note" maxlength="2000" placeholder="참고 링크, 범위, 준비물 등">${esc(o.note||'')}</textarea></label>
+
   ${o.rep&&DOC[o.rep]?`<p class="hint g-t">↻ 반복 할 일 (${repDays(DOC[o.rep])}) · <button type="button" class="lk" data-erep="${esc(o.rep)}" style="display:inline;padding:0;min-height:0">반복 설정 바꾸기</button></p>`:`<label class="g-t">반복 (고르면 매주 그 요일에 자동으로 생겨요)</label><div class="wds g-t" id="e-rp">${DN.map((x,i)=>`<button type="button" data-i="${i}">${x}</button>`).join('')}</div>`}
   <div class="act">${isNew?'':'<button type="button" class="del" id="e-x">삭제</button>'}<span class="sp"></span><button type="button" class="gst">취소</button><button class="pri">저장</button></div>`);
   const ty=()=>ov.querySelector('#e-ty .on').dataset.v;
-  let subs=(o.subs||[]).map(x=>({...x}));
-  const drawSubs=()=>{$('#e-subs').innerHTML=subs.map((x,i)=>`<div class="sbi${x.d?' dn':''}" style="justify-content:space-between"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" data-si="${i}"${x.d?' checked':''}> ${esc(x.t)}</label><button type="button" class="del" data-sd="${i}" style="min-height:32px">빼기</button></div>`).join('')};
-  drawSubs();
-  $('#e-subs').addEventListener('click',e=>{const b=e.target.closest('[data-sd]');if(b){subs.splice(+b.dataset.sd,1);drawSubs()}});
-  $('#e-subs').addEventListener('change',e=>{const c=e.target.closest('[data-si]');if(c){subs[+c.dataset.si].d=c.checked;drawSubs()}});
-  const addSub=()=>{const t=v('e-sub').trim();if(t){subs.push({t:t.slice(0,80),d:false});$('#e-sub').value='';drawSubs()}$('#e-sub').focus()};
-  $('#e-sadd').onclick=addSub;$('#e-sub').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addSub()}});
   const legacy=isTask(o)&&o.start!=null;
   const upd=()=>{const t=ty(),lk=t==='block'&&v('e-l');
     ov.querySelectorAll('.g-t').forEach(e=>e.hidden=t!=='task');
@@ -991,7 +998,7 @@ function openItem(o){
       close();return}
     save({...o,kind:'item',id:o.id||nid(),ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
       start:sc==='d'?s:null,end:sc==='d'?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:T==='task'&&$('#e-dl').checked,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
-      imp:T==='task'&&$('#e-imp').checked,urg:T==='task'&&$('#e-urg').checked,mx:T==='task'&&(o.mx||$('#e-imp').checked||$('#e-urg').checked),subs:T==='task'?subs:[],note:T==='task'?v('e-note').trim():'',
+      imp:T==='task'&&$('#e-imp').checked,urg:T==='task'&&!!o.urg,mx:T==='task'&&(o.mx||$('#e-imp').checked),
       post:(o.post||0)+(!isNew&&isTask(o)&&T==='task'&&o.scope==='d'&&o.date&&((sc==='d'&&date>o.date)||sc!=='d')?1:0)});close()};
   const x=$('#e-x');if(x)x.onclick=()=>{const t=o.rep&&DOC[o.rep];if(t&&o.date)batch(()=>{drop(o.id);save({...t,skip:[...(t.skip||[]),o.date].slice(-300)})});else drop(o.id);close()};
 }
@@ -999,7 +1006,7 @@ function openRoutine(r){
   r=r||{};const isNew=!r.id||!DOC[r.id];const ds=r.days||[0,1,2,3,4,5,6];
   modal(`<h2>${isNew?'루틴 · 습관 추가':'루틴 수정'}</h2>
   <label>이름<input id="r-t" value="${esc(r.title||'')}" maxlength="80" placeholder="예: 물 2L 마시기, 하체 헬스" autocomplete="off"></label>
-  <div class="two"><label>시작 시간<input type="time" id="r-s" step="600" value="${r.start!=null?hm(r.start):''}"></label><label>끝 시간<input type="time" id="r-e" step="600" value="${r.end!=null?hm(r.end):''}"></label></div>
+  <div class="two"><label>시작 시간<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="r-s" step="600" value="${r.start!=null?hm(r.start):''}"></label><label>끝 시간<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="r-e" step="600" value="${r.end!=null?hm(r.end):''}"></label></div>
   <label>반복 요일</label><div class="wds">${DN.map((x,i)=>`<button type="button" data-i="${i}" class="${ds.includes(i)?'on':''}">${x}</button>`).join('')}</div>
   <label>목표<select id="r-g">${gOpts(r.goal)}</select></label>
   ${palH(r.color||'')}
@@ -1030,7 +1037,7 @@ function openGoal(g){
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t0=e.target.closest('[data-acc],[data-login]');if(t0){t0.hasAttribute('data-login')?login():openAccount();return}
-  const t=e.target.closest('[data-new],[data-add],[data-tg],[data-rt],[data-ed],[data-er],[data-eg],[data-tt],[data-dn],[data-go],[data-day],[data-pick],[data-acc],[data-login],[data-today],[data-cats],[data-sp],[data-star],[data-rv],[data-newrep],[data-erep],[data-tpl],[data-addev],[data-pp],[data-sx],[data-mx]');if(!t||!ready||needLogin)return;
+  const t=e.target.closest('[data-new],[data-add],[data-tg],[data-rt],[data-ed],[data-er],[data-eg],[data-tt],[data-dn],[data-go],[data-day],[data-pick],[data-acc],[data-login],[data-today],[data-cats],[data-sp],[data-star],[data-rv],[data-newrep],[data-erep],[data-tpl],[data-addev],[data-pp],[data-sx],[data-mx],[data-fc],[data-ins]');if(!t||!ready||needLogin)return;
   const ds=t.dataset;
   if(ds.new==='item')openItem({});
   else if(ds.new==='routine')openRoutine();
@@ -1040,6 +1047,8 @@ document.addEventListener('click',e=>{
   else if(ds.pp){const o=DOC[ds.pp];if(o)openPost(o)}
   else if(ds.sx){xo.has(ds.sx)?xo.delete(ds.sx):xo.add(ds.sx);render()}
   else if(ds.mx!=null)openMatrix();
+  else if(ds.fc!=null){const F=[...(meta.focus||[])];const c=ds.fc;const nf=!c?[]:F.includes(c)?F.filter(x=>x!==c):[...F,c];saveMeta({...meta,focus:nf})}
+  else if(ds.ins){const o=DOC[ds.ins];if(o)insertTask(o)}
   else if(ds.cats!=null)openCats();
   else if(ds.star){const o=DOC[ds.star];if(o){if(o.star)save({...o,star:false});else{const d=o.scope==='d'?o.date:cur;
       if(dayTasks(d).filter(x=>x.star&&x.id!==o.id).length>=3){say('Big 3는 하루 3개까지예요. 하나를 먼저 빼 주세요');return}
@@ -1071,6 +1080,7 @@ function route(){let h=location.hash.slice(1);
   if(h.startsWith('done-')){pDone=h.slice(5);h='today';try{history.replaceState(null,'','#today')}catch(e){}}
   view=['home','today','week','month','stats'].includes(h)?h:'home';render();applyDone()}
 addEventListener('hashchange',route);
+document.addEventListener('focusout',e=>{const i=e.target;if(!i.classList||!i.classList.contains('t24'))return;const m=toM(i.value);if(i.value&&m==null){i.style.borderColor='#d4533c'}else{i.style.borderColor='';if(m!=null)i.value=m>=1440?'24:00':hm(m)}});
 document.addEventListener('change',e=>{const c=e.target.closest('[data-sub]');if(!c||ov.contains(c))return;const[id,i]=c.dataset.sub.split('|');const o=DOC[id];if(!o)return;
   const subs=(o.subs||[]).map(x=>({...x}));if(!subs[+i])return;subs[+i].d=c.checked;const all=subs.length&&subs.every(x=>x.d);
   save({...o,subs,done:all?true:o.done});if(all&&!o.done)say('하위 할 일을 모두 끝내서 할 일도 완료했어요')});
