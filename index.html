@@ -367,6 +367,43 @@ details summary::-webkit-details-marker{display:none}
  .vh{margin-bottom:10px;gap:8px}
  .kp b{font-size:24px}
 }
+
+/* ---- touch feel (Apple-style) ---- */
+:root{--spring:cubic-bezier(.32,.72,0,1)}
+button,a,.mc,.li,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{transition:transform .16s var(--spring),background-color .15s,color .15s,box-shadow .15s}
+button:active:not(:disabled){transform:scale(.96);transition-duration:.08s}
+.mc:active,.li .tx:active,.ur:active{transform:none}
+.mc{transition:background-color .12s}.mc:active{background:var(--soft)}
+.li .tx:active,.ur:active{opacity:.6;transition:opacity .08s}
+.bnav button span{transition:transform .18s var(--spring)}.bnav button:active{transform:none}.bnav button:active span{transform:scale(.9)}
+.cb.pop{animation:cbpop .38s var(--spring)}
+@keyframes cbpop{0%{transform:scale(.8)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+#view.vin{animation:vin .26s var(--spring)}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ttl{font-feature-settings:"ss06"}
+.md .grab{display:none}
+#ov{transition:background-color .26s}
+#ov.show .md{animation:mdin .32s var(--spring)}
+#ov.out{background:rgba(10,30,50,0)}
+#ov.out .md{transform:scale(.96);opacity:0;transition:transform .22s ease-in,opacity .22s ease-in}
+@keyframes mdin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#toast{transition:opacity .22s,transform .38s var(--spring),visibility .22s,filter .22s;filter:blur(4px)}
+#toast.show{filter:none}
+#toast{transform:translate(-50%,12px) scale(.96)}#toast.show{transform:translate(-50%,0) scale(1)}
+@media(max-width:759px){
+ #ov{align-items:flex-end;padding:0;overflow:hidden}
+ .md{border-radius:22px 22px 0 0;width:100%;max-height:92vh;overflow:auto;overscroll-behavior:contain;padding:8px 18px max(22px,env(safe-area-inset-bottom));touch-action:pan-y}
+ .md .grab{display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:2px auto 4px;box-shadow:0 0 0 14px transparent}
+ .md>.grab,.md>h2{touch-action:none}
+ #ov.show .md{animation:sheetin .42s var(--spring)}
+ #ov.out .md{transform:translateY(100%);opacity:1;transition:transform .26s cubic-bezier(.4,0,1,1)}
+ .md{transition:transform .38s var(--spring)}
+ .bnav{background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+}
+@keyframes sheetin{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-transparency:reduce){.bnav{background:var(--card)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media (prefers-reduced-motion:reduce){#ov.out .md{transform:none!important;opacity:0}#toast{filter:none}}
 </style>
 <div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
@@ -433,7 +470,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-10';
+const APPV='12.18-11';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -939,19 +976,37 @@ function sideGoals(){
   const gs=goals();
   $('#goals').innerHTML=gs.length?gs.map(g=>{const n=items().filter(o=>o.goal===g.id&&!o.done&&isTask(o)).length;
     const st=goalStats(g);return `<button class="gl" data-eg="${esc(g.id)}"><i style="background:${col(g.color)}"></i><span>${esc(g.title)}</span><small>${st.pct}%</small></button>`}).join(''):'<p class="empty" style="padding:4px 10px;font-size:14px">목표를 추가하면 할 일과 루틴을 묶어 볼 수 있어요.</p>'}
+function pop(sel,on){if(!on)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}requestAnimationFrame(()=>document.querySelectorAll(sel).forEach(b=>{b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}))}
+let lastView='';
 function render(){
   if(dg){dirty=true;return}
   const tw=$('#tw'),keep=tw&&tw.dataset.v===view+cur?tw.scrollTop:null;
   document.querySelectorAll('[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   $('#view').innerHTML=needLogin?loginV():!ready?'<p class="empty">불러오는 중…</p>':view==='today'?todayV():view==='week'?weekV():view==='month'?monthV():view==='stats'?statsV():home();
+  if(lastView!==view){const v=$('#view');v.classList.remove('vin');void v.offsetWidth;v.classList.add('vin');lastView=view}
   sideGoals();sideReps();
   const t=$('#tw');if(t){t.dataset.v=view+cur;if(keep!=null)t.scrollTop=keep;else scrollTT(t,view==='week'?today():cur)}
 }
 
 /* ---------- modal ---------- */
 const ov=$('#ov');
-function modal(h){ov.innerHTML=`<form class="md" id="mf" novalidate>${h}</form>`;ov.classList.add('show');setTimeout(()=>{const f=ov.querySelector('input');if(f)f.focus()},30)}
-function close(){ov.classList.remove('show');ov.innerHTML=''}
+let ovT=0;const coarse=matchMedia('(pointer:coarse)').matches;
+function modal(h){clearTimeout(ovT);ov.classList.remove('out');ov.innerHTML=`<form class="md" id="mf" novalidate><div class="grab" aria-hidden="true"></div>${h}</form>`;ov.classList.add('show');
+  sheetDrag(ov.querySelector('.md'));
+  if(!coarse)setTimeout(()=>{const f=ov.querySelector('input');if(f)f.focus()},30)}
+function close(){if(!ov.classList.contains('show'))return;const m=ov.querySelector('.md');
+  if(m){m.style.transition='';m.style.transform=''}
+  ov.classList.add('out');clearTimeout(ovT);ovT=setTimeout(()=>{ov.classList.remove('show','out');ov.innerHTML=''},matchMedia('(prefers-reduced-motion:reduce)').matches?0:260)}
+// drag the sheet down by its top area: follows the finger 1:1, rubber-bands upward, flick or far drag dismisses
+function sheetDrag(m){if(!m||!matchMedia('(max-width:759px)').matches)return;let y0=0,dy=0,hist=[],on=false;
+  m.addEventListener('pointerdown',e=>{const r=m.getBoundingClientRect();if(m.scrollTop>0||e.clientY-r.top>56||e.target.closest('input,select,textarea,button,label'))return;
+    on=true;y0=e.clientY;dy=0;hist=[[e.clientY,e.timeStamp]];m.setPointerCapture(e.pointerId);m.style.transition='none'});
+  m.addEventListener('pointermove',e=>{if(!on)return;dy=e.clientY-y0;hist.push([e.clientY,e.timeStamp]);if(hist.length>5)hist.shift();
+    const y=dy>0?dy:-(-dy*120*.55)/(120+.55*-dy);m.style.transform=`translateY(${y}px)`});
+  const end=()=>{if(!on)return;on=false;const a=hist[0],b=hist[hist.length-1],v=b&&a&&b[1]>a[1]?(b[0]-a[0])/(b[1]-a[1])*1000:0;
+    const proj=dy+(v/1000)*.99/(1-.99);m.style.transition='';
+    if(proj>m.offsetHeight*.35||v>900)close();else m.style.transform=''};
+  m.addEventListener('pointerup',end);m.addEventListener('pointercancel',end)}
 ov.addEventListener('pointerdown',e=>{if(e.target===ov)close()});
 ov.addEventListener('click',e=>{
   if(e.target.closest('.gst'))close();
@@ -1096,8 +1151,8 @@ document.addEventListener('click',e=>{
   else if(ds.tpl)openTpl(ds.tpl);
   else if(ds.addev)openItem({type:'event',scope:'d',date:ds.addev,start:null,end:null});
   else if(ds.sp){statP=ds.sp;render()}
-  else if(ds.tg){const o=DOC[ds.tg];if(o)save({...o,done:!o.done})}
-  else if(ds.rt){const r=DOC[ds.rt];if(r){const log={...(r.log||{})};if(log[cur])delete log[cur];else log[cur]=true;
+  else if(ds.tg){const o=DOC[ds.tg];if(o){save({...o,done:!o.done});pop('[data-tg="'+CSS.escape(ds.tg)+'"]',!o.done)}}
+  else if(ds.rt){const r=DOC[ds.rt];if(r){const log={...(r.log||{})};if(log[cur])delete log[cur];else log[cur]=true;pop('[data-rt="'+CSS.escape(ds.rt)+'"]',!!log[cur]);
       const ks=Object.keys(log).sort();while(ks.length>400)delete log[ks.shift()];save({...r,log})}}
   else if(ds.ed){const o=DOC[ds.ed];if(o)openItem(o)}
   else if(ds.er){const r=DOC[ds.er];if(r)openRoutine(r)}
