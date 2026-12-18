@@ -200,11 +200,11 @@ details summary::-webkit-details-marker{display:none}
 .top .pb p{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .next{margin-left:auto;background:var(--soft);border-radius:14px;padding:10px 16px;line-height:1.35}
 .next small{display:block;color:var(--mut);font-size:13px}
-.hg{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tt todo rt" "tt up road"}
+.hg{display:grid;gap:16px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tt todo rt" "tt up up"}
 .hg>.a-tt{grid-area:tt}.hg>.a-todo{grid-area:todo}.hg>.a-rt{grid-area:rt}.hg>.a-up{grid-area:up}.hg>.a-road{grid-area:road}
 .hg .tw{height:760px}
-@media(max-width:1180px){.hg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tt todo" "tt rt" "up road"}}
-@media(max-width:759px){.hg{grid-template-columns:minmax(0,1fr);grid-template-areas:"todo" "rt" "tt" "up" "road"}.hg .tw{height:520px}.next{margin-left:0}}
+@media(max-width:1180px){.hg{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"tt todo" "tt rt" "up up"}}
+@media(max-width:759px){.hg{grid-template-columns:minmax(0,1fr);grid-template-areas:"todo" "rt" "tt" "up"}.hg .tw{height:520px}.next{margin-left:0}}
 .up h3{font-size:15px;margin:14px 0 4px}.up h3 span{color:var(--mut);font-weight:400}
 .ur{display:flex;align-items:center;gap:12px;min-height:40px}
 .ur .tm{width:48px;color:var(--mut);font-size:14px}
@@ -241,6 +241,7 @@ details summary::-webkit-details-marker{display:none}
 .mc .d{font-weight:700;font-size:15px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
 .mc.out{opacity:.45}
 .mc.td .d{background:var(--sky);color:#fff}
+.mc .e u{text-decoration:none}
 .mc .e{font-size:13px;border-radius:6px;padding:1px 6px;background:color-mix(in srgb,var(--c) 15%,transparent);border-left:3px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc .e.ev{background:var(--c);color:#fff;border-left:0;font-weight:600}.mc .e em{font-style:normal;opacity:.85}
 .mc .more{font-size:13px;color:var(--mut)}
@@ -286,7 +287,19 @@ details summary::-webkit-details-marker{display:none}
 .vseg{display:flex;gap:2px;background:var(--soft);border-radius:14px;padding:4px;margin-right:4px}
 .vseg button{border:0;background:none;border-radius:10px;min-height:40px;padding:0 16px;color:var(--mut)}
 .vseg button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,60,100,.12)}
-@media(max-width:759px){.mc{min-height:76px;padding:3px}.mc .e{font-size:13px;padding:0 3px}}
+@media(max-width:759px){
+ .m-hide{display:none}
+ .dnav .vseg{flex:1 0 100%;margin:0 0 4px}.dnav .vseg button{flex:1}
+ .dnav b{flex:1;text-align:center}
+ .mg{border-radius:12px}.mg .wd{padding:6px 0;font-size:12px}
+ .mc{min-height:64px;padding:3px 2px;gap:2px}
+ .mc .d{font-size:13px;width:22px;height:22px;margin:0 auto 1px}
+ .mc .e{font-size:10.5px;line-height:1.25;padding:1px 3px;border-left-width:2px;border-radius:4px;white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .mc .e u,.mc .e em{display:none}.mc .e{text-decoration:none}
+ .mc .more{font-size:10.5px;text-align:center}
+ .gbar{font-size:12px;gap:8px;margin-bottom:10px}.gbar .bar{height:8px}
+ .mp .ch h2{font-size:17px}
+}
 </style>
 
 <style>
@@ -420,7 +433,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-9';
+const APPV='12.18-10';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -780,10 +793,8 @@ function nextEv(){const td=today(),nm=nowM();
   return c?`<div class="next"><small>다음 일정</small><b>${hm(c.s)} ${esc(c.t)}</b> · ${fmt(c.s-nm)} 뒤</div>`:''}
 function home(){
   const d=cur,st=stats(d);
-  const up=[];for(let i=1;i<=6;i++){const x=addD(d,i),its=dayItems(x).filter(o=>o.type==='event'||(isTask(o)&&(o.cal||o.deadline))).sort((a,b)=>(a.start??2000)-(b.start??2000));if(its.length)up.push([i,x,its])}
+  const up=[];for(let i=1;i<=6;i++){const x=addD(d,i),its=dayItems(x).filter(o=>o.type==='event'||(isTask(o)&&o.cal)).sort((a,b)=>(a.start??2000)-(b.start??2000));if(its.length)up.push([i,x,its])}
   const td=today();
-  const road=[...goals().filter(g=>g.due&&g.due>=td).map(g=>({d:g.due,t:g.title,s:'목표 종료',c:col(g.color),id:g.id,k:'g',flag:1})),
-    ...items().filter(o=>o.deadline&&o.scope==='d'&&o.date>=td&&!o.done).map(o=>({d:o.date,t:o.title,s:'마감'+(gOf(o.goal)?' · '+gOf(o.goal).title:''),c:cOf(o),id:o.id,k:'i'}))].sort((a,b)=>a.d>b.d?1:-1);
   const dday=x=>{const n=Math.round((parse(x)-parse(td))/864e5);return n?'D-'+n:'D-day'};
   return `<section class="card top">
     <div>${dnav(dLabel(d))}<p class="ttl hl" style="font-size:24px;margin-top:6px">${st.tot?(st.left?`오늘 ${st.left}개 남았어요`:'오늘 할 일을 다 끝냈어요'):'오늘 계획을 세워 볼까요?'}</p></div>
@@ -799,10 +810,6 @@ function home(){
    <section class="card a-rt">${routineCard(d)}</section>
    <section class="card a-up up"><div class="ch"><h2>다가오는 일정</h2><span class="sp"></span><span class="n">앞으로 6일</span></div>
     ${up.length?up.map(([i,x,its])=>`<h3>${i===1?'내일':`${parse(x).getMonth()+1}.${parse(x).getDate()} (${DN[wd(x)]})`} <span>${its.length}개</span></h3>${its.map(o=>`<button class="ur tx" data-ed="${esc(o.id)}" style="width:100%;border:0;background:none;text-align:left;padding:0"><span class="tm">${o.start!=null?hm(o.start):'—'}</span><i class="dot" style="background:${cOf(o)}"></i><b>${esc(o.title)}</b>${o.type==='event'?'<span class="tag">이벤트</span>':''}</button>`).join('')}`).join(''):'<p class="empty">앞으로 6일 동안 잡힌 이벤트가 없어요. 캘린더에서 이벤트를 추가하면 여기에 보여요.</p>'}</section>
-   <section class="card a-road"><div class="ch"><h2>마감 로드맵</h2><span class="sp"></span><span class="n">${road.length}개 남음</span></div>
-    <div class="road"><div class="rr"><span class="dt">오늘</span><i class="pin" style="background:var(--ink);transform:scale(.55)"></i><span></span><span></span></div>
-    ${road.map(r=>`<div class="rr"><span class="dt">${parse(r.d).getMonth()+1}/${parse(r.d).getDate()}<small>${DN[wd(r.d)]}</small></span><i class="pin" style="background:${r.c};display:grid;place-items:center">${r.flag?IC.flag:''}</i><button class="tx" ${r.k==='g'?'data-eg':'data-ed'}="${esc(r.id)}"><b>${esc(r.t)}</b><small>${esc(r.s)}</small></button><span class="dd${dday(r.d).match(/^D-(day|[0-7])$/)?' hot':''}">${dday(r.d)}</span></div>`).join('')}</div>
-    ${road.length?'':'<p class="empty">목표에 마감일을 넣거나, 할 일에서 “마감 로드맵에 표시”를 켜면 여기에 모여요.</p>'}</section>
   </div>
   <button class="gst accm" data-acc style="width:100%;margin-top:16px">계정 · 위젯 설정</button>`}
 function todayV(){
@@ -829,11 +836,11 @@ function monthV(){
   const mds=[...Array(new Date(y,mo+1,0).getDate())].map((_,i)=>ymd(new Date(y,mo,i+1)));
   const st=stats(cur),tk=dayTasks(cur).sort((a,b)=>(a.done-b.done)||(a.start??2000)-(b.start??2000)),ev=dayItems(cur).filter(o=>o.type==='event').sort((a,b)=>(a.start??2000)-(b.start??2000)),rs=dayRout(cur);
   const rrow=r=>`<div class="li${rDone(r,cur)?' dn':''}"><button class="cb${rDone(r,cur)?' on':''}" data-rt="${esc(r.id)}" aria-label="체크">${rDone(r,cur)?IC.big:''}</button><i class="dot" style="background:${cOf(r)}"></i><button class="tx" data-er="${esc(r.id)}"><b>${esc(r.title)}</b></button>${r.start!=null?`<span class="tm">${hm(r.start)}</span>`:''}</div>`;
-  return `<div class="vh"><div><h1 class="ttl">캘린더</h1>${dnav(`${y}년 ${mo+1}월`)}</div><span class="sp"></span><button class="pri" data-new="item">${IC.plus}일정 · 할 일 추가</button></div>
+  return `<div class="vh"><div><h1 class="ttl">캘린더</h1>${dnav(`${y}년 ${mo+1}월`)}</div><span class="sp"></span><button class="pri m-hide" data-new="item">${IC.plus}일정 · 할 일 추가</button></div>
   ${gbar(mds,'이번 달')}
   <div class="mw"><div class="mg">${DN.map((x,i)=>`<div class="wd${i===6?' sunw':''}">${x}</div>`).join('')}
   ${cells.slice(0,rows).map(x=>{const its=dayItems(x).filter(o=>o.type==='event'||(isTask(o)&&o.cal)).sort((a,b)=>(a.type==='event'?0:1)-(b.type==='event'?0:1)||(a.start??2000)-(b.start??2000));const out=parse(x).getMonth()!==mo,w=wd(x);
-    return `<button class="mc${out?' out':''}${x===td?' td':''}${x===cur?' sel':''}${w===5?' sat':w===6?' sun':''}" data-pick="${x}"><span class="d">${parse(x).getDate()}</span>${its.slice(0,3).map(o=>`<span class="e${o.type==='event'?' ev':''}" style="--c:${cOf(o)}">${o.type==='event'&&o.start!=null?`<em>${hm(o.start)}</em> `:''}${o.type!=='event'?(o.done?'☑ ':'☐ '):''}${esc(o.title)}</span>`).join('')}${its.length>3?`<span class="more">+${its.length-3}</span>`:''}</button>`}).join('')}</div>
+    return `<button class="mc${out?' out':''}${x===td?' td':''}${x===cur?' sel':''}${w===5?' sat':w===6?' sun':''}" data-pick="${x}"><span class="d">${parse(x).getDate()}</span>${its.slice(0,3).map(o=>`<span class="e${o.type==='event'?' ev':''}" style="--c:${cOf(o)}">${o.type==='event'&&o.start!=null?`<em>${hm(o.start)}</em> `:''}${o.type!=='event'?`<u>${o.done?'☑':'☐'} </u>`:''}${esc(o.title)}</span>`).join('')}${its.length>3?`<span class="more">+${its.length-3}</span>`:''}</button>`}).join('')}</div>
   <aside class="card mp"><div class="ch"><h2>${md(cur)} (${DN[wd(cur)]})</h2>${cur===td?'<span class="tdb">오늘</span>':''}<span class="sp"></span><button class="gst" data-go="today">일간 보기</button></div>
    <div class="stb"><small>실행률</small><b>${st.tot?st.pct+'%':'—'}</b>${st.tot?`<div class="bar"><i style="width:${st.pct}%"></i></div><small>할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</small>`:''}</div>
    <div class="ch" style="margin:16px 0 0"><h3>이벤트</h3><span class="sp"></span><button class="lk" data-addev="${cur}">${IC.plus}이벤트 추가</button></div>
@@ -983,7 +990,7 @@ function openItem(o){
   <div class="two g-tm g-ta"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
   <label class="g-g">목표<select id="e-g">${gOpts(o.goal)}</select></label>
   ${palH(o.color||'')}
-  <div class="ck2 g-t"><label class="chk"><input type="checkbox" id="e-dl"${o.deadline?' checked':''}> 마감 로드맵</label><label class="chk"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더</label></div>
+  <div class="ck2 g-t"><label class="chk"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더</label></div>
   <div class="ck2 g-dd"><label class="chk"><input type="checkbox" id="e-ddy"${o.dday?' checked':''}> D-day</label><label class="chk g-t"><input type="checkbox" id="e-imp"${o.imp?' checked':''}> 중요</label></div>
   ${o.post?`<p class="hint g-t" style="color:#d4533c">지금까지 ${o.post}번 미뤘어요.${o.post>=3?' 더 작게 나눠 보세요.':''}</p>`:''}
 
@@ -1017,13 +1024,13 @@ function openItem(o){
     if(!isNew&&o.type==='block'&&T==='task'){
       // a timetable block turned into a to-do: make the to-do, keep the block on the timetable linked to it
       batch(()=>{const tid=nid();
-        save({kind:'item',type:'task',id:tid,ord:Date.now(),title:t.slice(0,120),scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',start:null,end:null,done:false,actualStart:null,actualEnd:null,goal:v('e-g'),color:pv(),deadline:$('#e-dl').checked});
+        save({kind:'item',type:'task',id:tid,ord:Date.now(),title:t.slice(0,120),scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',start:null,end:null,done:false,actualStart:null,actualEnd:null,goal:v('e-g'),color:pv(),deadline:false});
         save({...o,link:tid,title:t.slice(0,120),color:'',goal:'',date,start:s??o.start,end:s!=null?en:o.end})});
       close();return}
     const id=o.id&&!(isNew&&T==='task'&&o.type!=='task')?o.id:nid(),tk=T==='task';
     batch(()=>{
     save({...o,kind:'item',id,ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
-      start:sc==='d'&&!tk?s:null,end:sc==='d'&&!tk?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:T==='task'&&$('#e-dl').checked,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
+      start:sc==='d'&&!tk?s:null,end:sc==='d'&&!tk?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:false,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
       imp:T==='task'&&$('#e-imp').checked,urg:T==='task'&&!!o.urg,mx:T==='task'&&(o.mx||$('#e-imp').checked),
       post:(o.post||0)+(!isNew&&isTask(o)&&T==='task'&&o.scope==='d'&&o.date&&((sc==='d'&&date>o.date)||sc!=='d')?1:0)});
     if(tk){const b=pb&&!isNew?DOC[pb.id]:null;
