@@ -46,6 +46,7 @@ nav.side{background:var(--card);border-right:1px solid var(--line);padding:20px 
 .sync.bad{color:#d4533c}
 main{padding:22px clamp(14px,2.4vw,32px) 40px}
 .bnav{display:none}
+
 .accm{display:none}
 @media(max-width:759px){.accm{display:block}}
 @media(max-width:759px){
@@ -127,7 +128,8 @@ main{padding:22px clamp(14px,2.4vw,32px) 40px}
 .col:first-of-type{border-left:0}
 .col.tdc{background:color-mix(in srgb,var(--sky) 5%,transparent)}
 .col.act{background:color-mix(in srgb,var(--soft) 45%,transparent)}
-.hh{position:absolute;left:52px;right:0;height:0;border-top:1px dashed color-mix(in srgb,var(--line) 80%,var(--mut) 20%);pointer-events:none;z-index:0}
+.hh.hs{border-top-style:solid;opacity:.5}
+.hh{position:absolute;left:52px;right:0;height:0;border-top:1px dashed color-mix(in srgb,var(--line) 45%,var(--mut) 55%);opacity:.55;pointer-events:none;z-index:1}
 .now{position:absolute;left:0;right:0;height:2px;background:var(--skyd);z-index:5;pointer-events:none}
 .now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--skyd)}
 .blk{position:absolute;border-radius:9px;background:color-mix(in srgb,var(--c) 13%,var(--card));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-left:4px solid var(--c);padding:3px 7px;overflow:hidden;font-size:13px;line-height:1.3;touch-action:pan-y;cursor:grab;z-index:3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -329,6 +331,29 @@ details summary::-webkit-details-marker{display:none}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast button{border:0;background:#5ab6f5;color:#06243a;font-weight:700;border-radius:10px;min-height:40px;padding:0 16px}
 @media(max-width:759px){#toast{bottom:calc(76px + env(safe-area-inset-bottom));font-size:14px}}
+@media(max-width:759px){
+ main{padding:10px 10px 96px}
+ .card{padding:14px 14px;border-radius:16px}
+ .hg,.tg .side2{gap:10px}.hg{margin-top:0}
+ .top{gap:8px 14px;margin-bottom:10px}
+ .top .pct{font-size:32px}.top .pb{width:auto;flex:1;min-width:150px}.top .pb p{font-size:13px}
+ .ttl{font-size:24px!important}.ttl.hl{font-size:19px!important;margin-top:8px!important}
+ .dnav{gap:4px}.dnav .ib{min-width:36px;height:36px}.dnav b{font-size:15px;padding:0 2px}
+ .chip{min-height:36px;padding:0 10px;font-size:14px}.vseg button{min-height:36px;padding:0 10px;font-size:14px}
+ .next{padding:8px 12px;width:100%}.next b{font-size:15px}.next small{font-size:12px}
+ .ddc span{font-size:14px;padding:5px 10px}
+ .b3 h3{font-size:14px}.b3 .li .tx b{font-size:15px}
+ .ch{margin-bottom:8px}.ch h2{font-size:17px}.ch .n{font-size:14px}.lk{font-size:14px;min-height:36px;padding:0 6px}
+ .tabs{padding:3px;margin-bottom:8px}.tabs button{font-size:13px;min-height:34px}
+ .li{min-height:46px;gap:6px}.li .tx{padding:5px 0}.li .tx b{font-size:15px;line-height:1.3}.li .tx small{font-size:12px}
+ .cb{width:24px;height:24px}.li .dot{width:6px;height:6px}
+ .st,.pp{min-width:28px;height:36px;font-size:16px}.li .tm{font-size:13px}
+ .sub{font-size:13px;margin:8px 0 0}.empty{font-size:14px;padding:10px 2px}
+ .up h3{font-size:14px;margin:10px 0 2px}.ur{min-height:36px}.ur b{font-size:15px}
+ .rr{grid-template-columns:48px 22px minmax(0,1fr) auto;padding:8px 0}.rr .tx b{font-size:15px}
+ .vh{margin-bottom:10px;gap:8px}
+ .kp b{font-size:24px}
+}
 </style>
 <div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
@@ -395,7 +420,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-7';
+const APPV='12.18-8';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -530,7 +555,7 @@ function grid(cols,head){
   const hasToday=cols.some(c=>c.d===td);
   let hrs='';for(let h=0;h<24;h++)if(!hasToday||Math.abs(h*60-nm)>=20)hrs+=`<span style="top:${h*HH}px">${pad(h)}:00</span>`;
   if(hasToday)hrs+=`<span class="nl" style="top:${nm/60*HH}px">${hm(nm)}</span>`;
-  let hh='';for(let h=0;h<24;h++)hh+=`<i class="hh" style="top:${(h+.5)*HH}px"></i>`;
+  let hh='';for(let h=0;h<24;h++)hh+=`<i class="hh" style="top:${(h+.5)*HH}px"></i>`+(h?`<i class="hh hs" style="top:${h*HH}px"></i>`:'');
   return `<div class="thd" style="grid-template-columns:${gc}"><div></div>${head}</div>
   <div class="gb" style="grid-template-columns:${gc};height:${24*HH}px"><div class="hrs">${hrs}</div>${hh}
   ${cols.map(c=>`<div class="col${c.d===td?' tdc':''}${c.c==='a'?' act':''}" data-d="${c.d}" data-c="${c.c}">${blocksFor(c.d,c.c)}${c.d===td?`<div class="now" style="top:${nm/60*HH}px"></div>`:''}</div>`).join('')}</div>`}
@@ -761,7 +786,7 @@ function home(){
     ...items().filter(o=>o.deadline&&o.scope==='d'&&o.date>=td&&!o.done).map(o=>({d:o.date,t:o.title,s:'마감'+(gOf(o.goal)?' · '+gOf(o.goal).title:''),c:cOf(o),id:o.id,k:'i'}))].sort((a,b)=>a.d>b.d?1:-1);
   const dday=x=>{const n=Math.round((parse(x)-parse(td))/864e5);return n?'D-'+n:'D-day'};
   return `<section class="card top">
-    <div>${dnav(dLabel(d))}<p class="ttl" style="font-size:24px;margin-top:6px">${st.tot?(st.left?`오늘 ${st.left}개 남았어요`:'오늘 할 일을 다 끝냈어요'):'오늘 계획을 세워 볼까요?'}</p></div>
+    <div>${dnav(dLabel(d))}<p class="ttl hl" style="font-size:24px;margin-top:6px">${st.tot?(st.left?`오늘 ${st.left}개 남았어요`:'오늘 할 일을 다 끝냈어요'):'오늘 계획을 세워 볼까요?'}</p></div>
     <span class="pct">${st.pct}%</span>
     <div class="pb"><div class="bar"><i style="width:${st.pct}%"></i></div><p>할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</p></div>
     ${d===td?nextEv():''}
@@ -947,6 +972,8 @@ const v=id=>{const e=document.getElementById(id);return e?e.value:''};
 function openItem(o){
   const isNew=!o.id||!DOC[o.id];o={scope:'d',date:cur,type:'task',...o};
   const L=lnk(o),wk=mon(o.date||cur);
+  const pb=isTask(o)&&o.id?items().filter(b=>b.type==='block'&&b.link===o.id&&b.date===o.date&&b.start!=null).sort((a,b)=>a.start-b.start)[0]:null;
+  const ps=isTask(o)?(o.start??(pb?pb.start:null)):o.start,pe=isTask(o)?(o.end??(pb?pb.end:null)):o.end;
   const cands=items().filter(x=>isTask(x)&&(x.id===o.link||(!x.done&&!(x.scope==='d'&&x.date!==(o.date||cur))&&!(x.scope==='w'&&x.week!==wk))));
   modal(`<h2>${isNew?'추가하기':'수정하기'}</h2>
   <div class="seg" id="e-ty"><button type="button" data-v="task" class="${isTask(o)?'on':''}">할 일</button><button type="button" data-v="block" class="${o.type==='block'?'on':''}">시간표 일정</button><button type="button" data-v="event" class="${o.type==='event'?'on':''}">캘린더 이벤트</button></div>
@@ -955,9 +982,9 @@ function openItem(o){
   <label>제목<input id="e-t" value="${esc(L?L.title:(o.title||''))}" maxlength="120" placeholder="예: 영어 단어 복습, 점심, 샤워" autocomplete="off"></label>
   <div class="two"><label class="g-t">언제<select id="e-sc"><option value="d"${o.scope==='d'?' selected':''}>날짜 지정</option><option value="w"${o.scope==='w'?' selected':''}>이번 주 중</option><option value="n"${o.scope==='n'?' selected':''}>기한 없음</option></select></label>
    <label>날짜<input type="date" id="e-d" value="${esc(o.date||cur)}"></label></div>
-  <div class="two g-tm"><label>계획 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-s" step="600" value="${o.start!=null?hm(o.start):''}"></label><label>계획 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-e" step="600" value="${o.end!=null?hm(o.end):''}"></label></div>
+  <div class="two g-tm"><label>계획 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-s" step="600" value="${ps!=null?hm(ps):''}"></label><label>계획 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-e" step="600" value="${pe!=null?hm(pe):''}"></label></div>
   <label class="chk"><input type="checkbox" id="e-dn"${o.done?' checked':''}> <span id="e-dnl">완료했어요</span></label>
-  <div class="two g-tm"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
+  <div class="two g-tm g-ta"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
   <label class="g-g">목표<select id="e-g">${gOpts(o.goal)}</select></label>
   ${palH(o.color||'')}
   <div class="ck2 g-t"><label class="chk"><input type="checkbox" id="e-dl"${o.deadline?' checked':''}> 마감 로드맵</label><label class="chk"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더</label></div>
@@ -972,16 +999,17 @@ function openItem(o){
     ov.querySelectorAll('.g-t').forEach(e=>e.hidden=t!=='task');
     ov.querySelectorAll('.g-b').forEach(e=>e.hidden=t!=='block');
     ov.querySelectorAll('.g-dd').forEach(e=>e.hidden=t==='block');
-    ov.querySelectorAll('.g-tm').forEach(e=>e.hidden=t==='task'&&!legacy);
+    ov.querySelectorAll('.g-tm').forEach(e=>e.hidden=t==='task'&&v('e-sc')!=='d');
+    ov.querySelectorAll('.g-ta').forEach(e=>e.hidden=t==='task');
     ov.querySelectorAll('.g-g').forEach(e=>e.hidden=!!lk);
     $('#e-t').closest('label').hidden=!!lk;
     $('#e-dnl').textContent=t==='task'?'완료했어요':'한 것으로 기록';
-    $('#e-h').textContent=t==='task'?'공부처럼 꼭 해야 할 일이에요. 할 일 목록에 보이고, 시간표 빈 칸을 눌러 원하는 시간대에 여러 번 넣을 수 있어요.':t==='block'?'시간표에만 보이는 일정이에요. 밥, 이동, 샤워 같은 일상이나, 할 일을 하는 시간대를 넣어요.':'캘린더(월간)에 보이는 그날의 이벤트예요. 생일, 시험, 약속 등을 적어요. 시간을 넣으면 시간표에도 보여요.'};
-  ov.querySelector('#e-ty').addEventListener('click',()=>setTimeout(upd));$('#e-l').onchange=upd;upd();
+    $('#e-h').textContent=t==='task'?'공부처럼 꼭 해야 할 일이에요. 계획 시간은 선택이에요. 넣으면 시간표에도 바로 들어가요.':t==='block'?'시간표에만 보이는 일정이에요. 밥, 이동, 샤워 같은 일상이나, 할 일을 하는 시간대를 넣어요.':'캘린더(월간)에 보이는 그날의 이벤트예요. 생일, 시험, 약속 등을 적어요. 시간을 넣으면 시간표에도 보여요.'};
+  ov.querySelector('#e-ty').addEventListener('click',()=>setTimeout(upd));$('#e-l').onchange=upd;$('#e-sc').addEventListener('change',upd);upd();
   $('#mf').onsubmit=e=>{e.preventDefault();const T=ty(),lk=T==='block'?v('e-l'):'';
     const t=lk&&DOC[lk]?DOC[lk].title:v('e-t').trim();if(!t){$('#e-t').focus();return}
     const sc=T==='task'?v('e-sc'):'d',date=v('e-d')||cur;let s=toM(v('e-s')),en=toM(v('e-e')),as=toM(v('e-as')),ae=toM(v('e-ae'));
-    if(T==='task'&&!legacy){s=en=as=ae=null}
+    if(T==='task'){as=ae=null;if(sc!=='d')s=en=null}
     if(s!=null&&(en==null||en<=s))en=Math.min(1440,s+60);if(s==null)en=null;
     if(as!=null&&(ae==null||ae<=as))ae=Math.min(1440,as+60);if(as==null)ae=null;
     const done=$('#e-dn').checked||as!=null;
@@ -994,12 +1022,18 @@ function openItem(o){
       // a timetable block turned into a to-do: make the to-do, keep the block on the timetable linked to it
       batch(()=>{const tid=nid();
         save({kind:'item',type:'task',id:tid,ord:Date.now(),title:t.slice(0,120),scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',start:null,end:null,done:false,actualStart:null,actualEnd:null,goal:v('e-g'),color:pv(),deadline:$('#e-dl').checked});
-        save({...o,link:tid,title:t.slice(0,120),color:'',goal:''})});
+        save({...o,link:tid,title:t.slice(0,120),color:'',goal:'',date,start:s??o.start,end:s!=null?en:o.end})});
       close();return}
-    save({...o,kind:'item',id:o.id||nid(),ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
-      start:sc==='d'?s:null,end:sc==='d'?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:T==='task'&&$('#e-dl').checked,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
+    const id=o.id&&!(isNew&&T==='task'&&o.type!=='task')?o.id:nid(),tk=T==='task';
+    batch(()=>{
+    save({...o,kind:'item',id,ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
+      start:sc==='d'&&!tk?s:null,end:sc==='d'&&!tk?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:T==='task'&&$('#e-dl').checked,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
       imp:T==='task'&&$('#e-imp').checked,urg:T==='task'&&!!o.urg,mx:T==='task'&&(o.mx||$('#e-imp').checked),
-      post:(o.post||0)+(!isNew&&isTask(o)&&T==='task'&&o.scope==='d'&&o.date&&((sc==='d'&&date>o.date)||sc!=='d')?1:0)});close()};
+      post:(o.post||0)+(!isNew&&isTask(o)&&T==='task'&&o.scope==='d'&&o.date&&((sc==='d'&&date>o.date)||sc!=='d')?1:0)});
+    if(tk){const b=pb&&!isNew?DOC[pb.id]:null;
+      if(s!=null&&sc==='d'){if(b)save({...b,date,start:s,end:en});else save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:id,title:t.slice(0,120),scope:'d',date,week:'',start:s,end:en,actualStart:null,actualEnd:null,done:false,goal:'',color:''})}
+      else if(b&&(ps!=null))drop(b.id)}
+    });close()};
   const x=$('#e-x');if(x)x.onclick=()=>{const t=o.rep&&DOC[o.rep];if(t&&o.date)batch(()=>{drop(o.id);save({...t,skip:[...(t.skip||[]),o.date].slice(-300)})});else drop(o.id);close()};
 }
 function openRoutine(r){
