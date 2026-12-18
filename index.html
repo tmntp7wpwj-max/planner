@@ -420,7 +420,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-8';
+const APPV='12.18-9';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -691,7 +691,7 @@ function todoCard(d,mode){
   const when=o=>o.scope==='d'?`${parse(o.date).getMonth()+1}/${parse(o.date).getDate()} (${DN[wd(o.date)]})`:o.scope==='w'?`${parse(o.week).getMonth()+1}/${parse(o.week).getDate()} 주`:'';
   const row=(o,lt)=>{const g=gOf(o.goal);const t=todoTab==='d'&&!lt&&bt(o)!=null?hm(bt(o)):'';const meta=[todoTab!=='d'||lt?when(o):'',g?g.title:''].filter(Boolean).join(' · ');
     return `<div class="li${o.done?' dn':''}"><button class="cb${o.done?' on':''}" data-tg="${esc(o.id)}" aria-label="완료">${o.done?IC.big:''}</button><i class="dot" style="background:${cOf(o)}"></i>
-    <button class="tx" ${view==='today'&&!o.done?'data-ins':'data-ed'}="${esc(o.id)}" title="${view==='today'&&!o.done?'누르면 시간표에 넣어요':''}"><b>${esc(o.title)}</b>${meta||o.rep||o.post||o.imp||o.urg?`<small>${o.rep?'↻ ':''}${esc(meta)}${badges(o)}</small>`:''}</button><button class="st${o.star?' on':''}" data-star="${esc(o.id)}" aria-label="${o.star?'Big 3에서 빼기':'Big 3에 넣기'}">${o.star?'★':'☆'}</button>${!o.done&&!lt?`<button class="pp" data-pp="${esc(o.id)}" aria-label="미루기" title="미루기">↷</button>`:''}${view==='today'&&!o.done?`<button class="pp" data-ed="${esc(o.id)}" aria-label="수정" title="수정">✎</button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>`};
+    <button class="tx" ${view==='today'&&!o.done?'data-ins':'data-ed'}="${esc(o.id)}" title="${view==='today'&&!o.done?'누르면 시간표에 넣어요':''}"><b>${esc(o.title)}</b>${meta||o.rep||o.post||o.imp||o.urg?`<small>${o.rep?'↻ ':''}${esc(meta)}${badges(o)}</small>`:''}</button>${!o.done&&!lt?`<button class="pp" data-pp="${esc(o.id)}" aria-label="미루기" title="미루기">↷</button>`:''}${view==='today'&&!o.done?`<button class="pp" data-ed="${esc(o.id)}" aria-label="수정" title="수정">✎</button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>`};
   const lab={d:d!==td?md(d):'오늘',w:'이번 주',f:'기한 할당',n:'기한 없음'};
   const empty={d:'이 날 할 일이 아직 없어요.',w:'이번 주에 할 일이 없어요. 이번 주 안에만 하면 되는 일을 적어 두세요.',f:'다음 주 이후로 기한이 정해진 할 일이 여기에 모여요.',n:'언젠가 할 일을 여기에 모아 두세요.'};
   return `<div class="ch"><h2>할 일</h2><span class="n">${done.length} / ${list.length}</span><span class="sp"></span><button class="lk" data-mx>매트릭스</button><button class="lk" data-add="${todoTab}">${IC.plus}추가</button></div>
@@ -791,7 +791,6 @@ function home(){
     <div class="pb"><div class="bar"><i style="width:${st.pct}%"></i></div><p>할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</p></div>
     ${d===td?nextEv():''}
     ${ddays()}
-    ${big3(d)}
   </section>
   <div class="hg">
    <section class="card a-tt"><div class="ch"><h2>오늘 일정</h2><span class="sp"></span><button class="lk" data-go="today">크게 보기</button></div>
@@ -811,7 +810,7 @@ function todayV(){
   return `<div class="vh"><div><h1 class="ttl">오늘 일정</h1>${dnav(dLabel(d))}</div><button class="gst" data-tpl="${d}" style="align-self:flex-end">하루 템플릿</button><span class="sp"></span>
     <div style="min-width:180px"><b style="font-size:28px">${st.pct}%</b> <span style="color:var(--mut);font-size:14px">할 일 ${st.td}/${st.t.length} · 루틴 ${st.rd}/${st.r.length}</span><div class="bar" style="margin-top:6px"><i style="width:${st.pct}%"></i></div></div></div>
   <div class="tg"><div class="tw" id="tw">${grid([{d,c:'p'},{d,c:'a'}],'<div class="colh">계획한 일</div><div class="colh">실제로 한 일</div>')}</div>
-   <div class="side2"><section class="card">${big3(d)}</section><section class="card">${todoCard(d,'open')}</section><section class="card">${routineCard(d)}</section><section class="card">${reviewCard(d)}</section></div></div>
+   <div class="side2"><section class="card">${todoCard(d,'open')}</section><section class="card">${routineCard(d)}</section></div></div>
   <p class="hint" style="margin-top:10px">오른쪽 할 일을 누르면 시간표 빈 시간에 바로 들어가요(수정은 ✎). 빈 칸을 누르면 골라 넣거나 새로 만들 수 있어요. 블록은 끌어서(휴대폰은 길게 누른 뒤 끌어서) 옮기고, 아래 끝을 끌면 길이가 바뀌어요.</p>`}
 function weekV(){
   const w=mon(cur),ds=[...Array(7)].map((_,i)=>addD(w,i)),td=today();
@@ -843,7 +842,6 @@ function monthV(){
    ${tk.length?tk.map(o=>taskRow(o).replace('<span class="tag">이벤트</span>','')).join(''):'<p class="empty">이날은 할 일이 없어요.</p>'}
    <p class="hint">할 일 수정 창에서 ‘캘린더에 표시’를 켠 할 일만 달력에 보여요.</p></details>
    ${rs.length?`<h3 class="mh">루틴 · 습관</h3>${rs.map(rrow).join('')}`:''}
-   <div style="margin-top:16px">${reviewCard(cur)}</div>
   </aside></div>`}
 function loginV(){return `<section class="card" style="max-width:440px;margin:10vh auto;text-align:center;padding:36px 28px">
   <h1 class="ttl">my planner</h1><p style="color:var(--mut)">로그인하면 휴대폰, 아이패드, 노트북에서<br>같은 할 일과 일정을 써요.</p>
@@ -909,9 +907,7 @@ function statsV(){
     ${cats.length?cats.map(([c,v])=>`<div class="cr"><span class="cn"><i style="background:${c}"></i>${esc(catName(c))}</span><span class="cb2"><i class="p" style="width:${v.p/cmx*100}%;border-color:${c}"></i><i class="a" style="width:${v.a/cmx*100}%;background:${c}"></i></span><span class="cv"><b>${fmt(v.a)}</b><small>계획 ${fmt(v.p)}${aM?` · 전체의 ${Math.round(v.a/aM*100)}%`:''}</small></span></div>`).join(''):'<p class="empty">시간표에 일정을 넣고 실제로 한 시간을 기록하면 분류별로 모여요.</p>'}
     ${cats.length&&!Object.keys(meta.cats||{}).length?'<p class="hint" style="margin-top:8px">‘분류 이름 정하기’에서 색마다 이름을 붙이면 더 알아보기 쉬워요.</p>':''}
   </section>
-  <section class="card" style="margin-top:16px"><div class="ch"><h2>회고 모아보기</h2><span class="sp"></span><span class="n">${lab}</span></div>
-    ${(()=>{const rv=ds.map(x=>DOC['rv_'+x]).filter(Boolean).reverse();return rv.length?rv.map(r=>`<div class="rv" style="padding:10px 0;border-bottom:1px solid var(--line)"><button class="lk" data-rv="${r.date}" style="padding:0">${md(r.date)} (${DN[wd(r.date)]})</button>${[['k','Keep'],['p','Problem'],['t','Try']].filter(([k])=>r[k]).map(([k,l])=>`<p><b>${l}</b>${esc(r[k])}</p>`).join('')}</div>`).join(''):'<p class="empty">이 기간에 쓴 회고가 없어요. 오늘 일정 화면에서 하루 회고를 써 보세요.</p>'})()}
-  </section>`}
+`}
 function sideReps(){const el=$('#reps');if(!el)return;const rs=reps();
   el.innerHTML=rs.length?rs.map(t=>`<button class="gl" data-erep="${esc(t.id)}"><i style="background:${col(t.color)}"></i><span>${esc(t.title)}</span><small>${repDays(t)}</small></button>`).join(''):'<p class="empty" style="padding:4px 10px;font-size:14px">매주 정해진 요일에 생기는 할 일이에요.</p>'}
 function goalStats(g){const td=today(),w0=addD(td,-6);
