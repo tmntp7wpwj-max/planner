@@ -522,6 +522,10 @@ main{padding:var(--s3) var(--s3) 48px!important}
 .li{min-height:48px!important;gap:var(--s1)!important}
 .li .cb{margin:0 4px 0 0}
 .tabs button{min-height:36px!important}
+
+.kps{gap:var(--s1)!important;margin-bottom:var(--s3)}
+.kp{padding:var(--s2)!important;border-radius:16px!important;align-content:start;gap:4px!important}
+.kp b{line-height:1.3!important;margin:0}
 </style>
 <div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
@@ -589,7 +593,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.18-22';
+const APPV='12.18-23';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -1038,7 +1042,7 @@ function statsV(){
   const cmx=Math.max(1,...cats.map(([,v])=>Math.max(v.p,v.a)));
   const kpi=(t,v,sub)=>`<div class="kp"><small>${t}</small><b>${v}</b><span>${sub}</span></div>`;
   const best=past.filter(x=>per[x].a).sort((x,y)=>per[y].a-per[x].a)[0];
-  return `<header class="ph"><div class="phr"><h1 class="pt">통계</h1></div><div class="dnav">${[['w','이번 주'],['m','이번 달'],['30','최근 30일']].map(([k,l])=>`<button class="chip${statP===k?' on':''}" data-sp="${k}">${l}</button>`).join('')}</div></header><div class="vh"><span class="sp"></span><button class="gst" data-cats>분류 이름 정하기</button></div>
+  return `<header class="ph"><div class="phr"><h1 class="pt">통계</h1><button class="chip" data-cats>분류 이름</button></div><div class="vseg">${[['w','이번 주'],['m','이번 달'],['30','최근 30일']].map(([k,l])=>`<button class="${statP===k?'on':''}" data-sp="${k}">${l}</button>`).join('')}</div></header>
   <section class="kps">
     ${kpi('할 일 완료율',pct(tkDone,tk.length),`${lab} 할 일 ${tkDone}/${tk.length}개 끝냄`)}
     ${kpi('계획 실행률',pct(kept,plan.length),`시간표에 계획한 일정 ${plan.length}개 중 ${kept}개를 실제로 함`)}
