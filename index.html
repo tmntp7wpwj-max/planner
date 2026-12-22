@@ -634,6 +634,10 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:.85}
 #toast{background:var(--ink)!important;color:var(--card)!important;max-width:min(92vw,420px)!important;width:max-content!important}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #toast button{white-space:nowrap;flex:none;background:transparent!important;color:var(--card)!important;border:1px solid color-mix(in srgb,var(--card) 40%,transparent)!important;font-weight:600}
+
+#e-ty.evonly{display:none}
+.mev{margin-top:var(--s3)}.mei{display:grid;grid-template-columns:10px 96px 1fr auto;align-items:center;gap:10px;width:100%;min-height:48px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:left;color:var(--ink);font-size:var(--f-m)}
+.mei:last-child{border-bottom:0}.mei .med,.mei small{color:var(--mut);font-size:var(--f-s);font-variant-numeric:tabular-nums}.mei b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <div id="toast" role="status"><span>저장했어요</span><button type="button" id="undoBtn">되돌리기</button></div>
 <div id="ov" role="dialog" aria-modal="true"></div>
@@ -688,7 +692,7 @@ const semOn=d=>{const S=meta.sem||{};return !!(S.from&&S.to&&d>=S.from&&d<=S.to)
 /* classes on a day: semester range, weekday, minus cancellations, with one-day time changes */
 const coursesOn=d=>semOn(d)?courses().filter(c=>c.day===wd(d)&&!(c.skip||{})[d]).map(c=>{const m=(c.mv||{})[d];return {...c,s:m?m.s:c.start,e:m?m.e:c.end,moved:!!m}}):[];
 const goals=()=>Object.values(DOC).filter(o=>o.kind==='goal').sort((a,b)=>(a.due||'9')>(b.due||'9')?1:-1);
-const gOf=id=>id&&DOC[id]&&DOC[id].kind==='goal'?DOC[id]:null;
+const gOf=id=>null; // goals removed from the planner
 const cOf=o=>col(o.color||(gOf(o.goal)||{}).color);
 const dayItems=d=>items().filter(o=>o.scope==='d'&&o.date===d);
 const isTask=o=>o.type!=='event'&&o.type!=='block';
@@ -707,7 +711,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.23-4';
+const APPV='12.23-6';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -1016,7 +1020,7 @@ function routineCard(d){
   const gr=rs.filter(r=>r.goal&&gOf(r.goal)),pr=rs.filter(r=>!(r.goal&&gOf(r.goal)));
   return `<div class="ch"><h2>루틴 · 습관</h2><span class="sp"></span><button class="lk" data-new="routine" aria-label="루틴 추가">${IC.plus}</button></div>
   ${!rs.length?'<p class="empty">루틴 없음</p>':''}
-  ${gr.length?`<p class="sub">목표 루틴</p>${gr.map(row).join('')}`:''}${pr.length?`<p class="sub">루틴 · 개인 일정</p>${pr.map(row).join('')}`:''}`}
+  ${rs.map(row).join('')}`}
 function ddays(){const td=today();const xs=items().filter(o=>o.dday&&o.scope==='d'&&o.date>=td&&!(isTask(o)&&o.done)).sort((a,b)=>a.date<b.date?-1:1).slice(0,4);
   return xs.length?`<div class="ddc">${xs.map(o=>{const n=Math.round((parse(o.date)-parse(td))/864e5);return `<span class="${n<=7?'hot':''}" data-ed="${esc(o.id)}" style="cursor:pointer">${esc(o.title)}<b>${n?'D-'+n:'D-day'}</b></span>`}).join('')}</div>`:''}
 function big3(d){const b=dayTasks(d).filter(o=>o.star).slice(0,3);
@@ -1172,7 +1176,7 @@ function home(){
    <section class="card a-todo">${todoCard(d)}</section>
    <section class="card a-memo">${memoCard()}</section>
    <section class="card a-rt">${routineCard(d)}</section>
-   <section class="card a-up up"><div class="ch"><h2>다가오는 일정</h2><span class="sp"></span><button class="lk" data-nev>${IC.plus}일정</button></div>
+   <section class="card a-up up"><div class="ch"><h2>다가오는 일정</h2><span class="sp"></span></div>
     ${up.length?up.map(([i,x,its])=>`<h3>${i===1?'내일':`${parse(x).getMonth()+1}.${parse(x).getDate()} (${DN[wd(x)]})`} <span>${its.length}개</span></h3>${its.map(o=>`<button class="ur tx" data-ed="${esc(o.id)}" style="width:100%;border:0;background:none;text-align:left;padding:0"><span class="tm">${o.start!=null?hm(o.start):'—'}</span><i class="dot" style="background:${cOf(o)}"></i><b>${esc(o.title)}</b>${o.type==='event'?'<span class="tag">이벤트</span>':''}</button>`).join('')}`).join(''):'<p class="empty">일정 없음</p>'}</section>
   </div>
   <button class="gst accm" data-acc style="width:100%;margin-top:16px">계정 · 위젯 설정</button>`}
@@ -1309,11 +1313,15 @@ function monthV(){
   const mds=[...Array(new Date(y,mo+1,0).getDate())].map((_,i)=>ymd(new Date(y,mo,i+1)));
   const st=stats(cur),tk=dayTasks(cur).sort((a,b)=>(a.done-b.done)||(a.start??2000)-(b.start??2000)),ev=dayItems(cur).filter(o=>o.type==='event').sort((a,b)=>(a.start??2000)-(b.start??2000)),rs=dayRout(cur);
   const rrow=r=>`<div class="li${rDone(r,cur)?' dn':''}"><button class="cb${rDone(r,cur)?' on':''}" data-rt="${esc(r.id)}" aria-label="체크">${rDone(r,cur)?IC.big:''}</button><i class="dot" style="background:${cOf(r)}"></i><button class="tx" data-er="${esc(r.id)}"><b>${esc(r.title)}</b></button>${r.start!=null?`<span class="tm">${hm(r.start)}</span>`:''}</div>`;
-  return `${dnav(`${y}년 ${mo+1}월`)}<div class="vh"><span class="sp"></span><button class="pri m-hide" data-new="item">${IC.plus}일정 · 할 일 추가</button></div>
+  return `${dnav(`${y}년 ${mo+1}월`)}<div class="vh"><span class="sp"></span><button class="pri" data-addev="${cur}">${IC.plus}일정</button></div>
   <div class="mw"><div class="mg">${DN.map((x,i)=>`<div class="wd${i===6?' sunw':''}">${x}</div>`).join('')}
   ${cells.slice(0,rows).map(x=>{const its=dayItems(x).filter(o=>o.type==='event'||(isTask(o)&&o.cal)).sort((a,b)=>(a.type==='event'?0:1)-(b.type==='event'?0:1)||(a.start??2000)-(b.start??2000));const out=parse(x).getMonth()!==mo,w=wd(x);
     return `<button class="mc${out?' out':''}${x===td?' td':''}${x===cur?' sel':''}${w===5?' sat':w===6?' sun':''}" data-pick="${x}"><span class="d">${parse(x).getDate()}</span>${its.slice(0,3).map(o=>`<span class="e${o.type==='event'?' ev':''}" style="--c:${cOf(o)}">${o.type==='event'&&o.start!=null?`<em>${hm(o.start)}</em> `:''}${esc(o.title)}</span>`).join('')}${its.length>3?`<span class="more">+${its.length-3}</span>`:''}</button>`}).join('')}</div>
-  </div>`}
+  </div>${monthEvents(y,mo)}`}
+function monthEvents(y,mo){const a=`${y}-${pad(mo+1)}-01`,b=`${y}-${pad(mo+1)}-31`,td=today();
+  const L=items().filter(o=>o.type==='event'&&o.date>=a&&o.date<=b).sort((x,z)=>x.date.localeCompare(z.date)||(x.start??-1)-(z.start??-1));
+  return `<section class="card mev"><div class="ch"><h2>이번 달 일정</h2><span class="sp"></span><span class="n">${L.length}개</span></div>
+  ${L.length?L.map(o=>{const dd=Math.round((parse(o.date)-parse(td))/864e5);return `<button class="mei" data-ed="${esc(o.id)}" style="--c:${cOf(o)}"><i class="dot" style="background:${cOf(o)}"></i><span class="med">${md(o.date)} (${DN[wd(o.date)]})</span><b>${esc(o.title)}</b><small>${o.start!=null?hm(o.start):''}${o.dday?` · ${dd>0?'D-'+dd:dd===0?'D-day':'D+'+(-dd)}`:''}</small></button>`}).join(''):'<p class="empty">일정 없음</p>'}</section>`}
 function loginV(){return `<section class="card" style="max-width:440px;margin:10vh auto;text-align:center;padding:36px 28px">
   <h1 class="ttl">my planner</h1><p style="color:var(--mut)">로그인하면 휴대폰, 아이패드, 노트북에서<br>같은 할 일과 일정을 써요.</p>
   <button class="pri" data-login style="width:100%;margin-top:18px">Google 계정으로 로그인</button></section>`}
@@ -1486,8 +1494,8 @@ function openItem(o){
   const pb=isTask(o)&&o.id?items().filter(b=>b.type==='block'&&b.link===o.id&&b.date===o.date&&b.start!=null).sort((a,b)=>a.start-b.start)[0]:null;
   const ps=isTask(o)?(o.start??(pb?pb.start:null)):o.start,pe=isTask(o)?(o.end??(pb?pb.end:null)):o.end;
   const cands=items().filter(x=>isTask(x)&&(x.id===o.link||(!x.done&&!(x.scope==='d'&&x.date!==(o.date||cur))&&!(x.scope==='w'&&x.week!==wk))));
-  modal(`<h2>${isNew?'추가하기':'수정하기'}</h2>
-  <div class="seg" id="e-ty"><button type="button" data-v="task" class="${isTask(o)?'on':''}">할 일</button><button type="button" data-v="block" class="${o.type==='block'?'on':''}">시간표 일정</button><button type="button" data-v="event" class="${o.type==='event'?'on':''}">캘린더 이벤트</button></div>
+  modal(`<h2>${o.type==='event'?(isNew?'일정 추가':'일정 수정'):(isNew?'추가하기':'수정하기')}</h2>
+  <div class="seg${o.type==='event'?' evonly':''}" id="e-ty"><button type="button" data-v="task" class="${isTask(o)?'on':''}">할 일</button><button type="button" data-v="block" class="${o.type==='block'?'on':''}">시간표 일정</button>${o.type==='event'?'<button type="button" data-v="event" class="on">캘린더 일정</button>':''}</div>
   <p class="hint" id="e-h"></p>
   <label class="g-b">연결할 할 일<select id="e-l"><option value="">없음 (일상 일정)</option>${cands.map(x=>`<option value="${esc(x.id)}"${x.id===o.link?' selected':''}>${esc(x.title)}</option>`).join('')}</select></label>
   <label>제목<input id="e-t" value="${esc(L?L.title:(o.title||''))}" maxlength="120" placeholder="예: 영어 단어 복습, 점심, 샤워" autocomplete="off"></label>
@@ -1502,7 +1510,7 @@ function openItem(o){
   <label class="g-t">예상 시간 (분)<input id="e-est" inputmode="numeric" placeholder="60" value="${o.est||''}"></label>
   <p class="g-t esth" id="e-esth" hidden></p>
   <div class="g-ev prepr"><label>준비 시간<input id="e-prep" inputmode="decimal" placeholder="예: 10" value="${o.prep||''}"></label><button type="button" class="gst nocl" id="e-mkp">공부 계획 만들기</button></div>
-  <div class="ck2 g-dd"><label class="chk"><input type="checkbox" id="e-ddy"${o.dday?' checked':''}> D-day</label><label class="chk g-t"><input type="checkbox" id="e-imp"${o.imp?' checked':''}> 중요</label></div>
+  <div class="ck2 g-dd"><label class="chk"><input type="checkbox" id="e-ddy"${o.dday||(o.type==='event'&&!o.id)?' checked':''}> D-day</label><label class="chk g-t"><input type="checkbox" id="e-imp"${o.imp?' checked':''}> 중요</label></div>
   ${o.post?`<p class="hint keep g-t" style="color:#d4533c">지금까지 ${o.post}번 미뤘어요.${o.post>=3?' 더 작게 나눠 보세요.':''}</p>`:''}
 
   ${o.rep&&DOC[o.rep]?`<p class="hint keep g-t">${IC.rep} 반복 할 일 (${repDays(DOC[o.rep])}) · <button type="button" class="lk" data-erep="${esc(o.rep)}" style="display:inline;padding:0;min-height:0">반복 설정 바꾸기</button></p>`:`<label class="g-t">반복 (고르면 매주 그 요일에 자동으로 생겨요)</label><div class="wds g-t" id="e-rp">${DN.map((x,i)=>`<button type="button" data-i="${i}">${x}</button>`).join('')}</div>`}
@@ -1514,7 +1522,8 @@ function openItem(o){
     ov.querySelectorAll('.g-b').forEach(e=>e.hidden=t!=='block');
     ov.querySelectorAll('.g-dd').forEach(e=>e.hidden=t==='block');
     ov.querySelectorAll('.g-tm').forEach(e=>e.hidden=t==='task'&&v('e-sc')!=='d');
-    ov.querySelectorAll('.g-ta').forEach(e=>e.hidden=t==='task');
+    ov.querySelectorAll('.g-ta').forEach(e=>e.hidden=t==='task'||t==='event');
+    {const dn=$('#e-dn');if(dn&&dn.closest('label'))dn.closest('label').hidden=t==='event'}
     ov.querySelectorAll('.g-ev').forEach(e=>e.hidden=t!=='event');
     ov.querySelectorAll('.g-g').forEach(e=>e.hidden=!!lk);
     $('#e-t').closest('label').hidden=!!lk;
