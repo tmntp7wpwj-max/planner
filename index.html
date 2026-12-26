@@ -711,7 +711,7 @@ function norm(v){
 }
 
 /* ---------- auto update: reload when a newer index.html is on the server ---------- */
-const APPV='12.23-6';
+const APPV='12.26-2';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APPV='([^']+)'/);
   if(m&&m[1]!==APPV&&!dg&&!ov.classList.contains('show')){location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 setTimeout(checkUpdate,1500);
@@ -1001,7 +1001,7 @@ function todoCard(d,mode){
   const when=o=>o.scope==='d'?`${parse(o.date).getMonth()+1}/${parse(o.date).getDate()} (${DN[wd(o.date)]})`:o.scope==='w'?`${parse(o.week).getMonth()+1}/${parse(o.week).getDate()} 주`:'';
   const row=(o,lt)=>{const g=gOf(o.goal);const t=todoTab==='d'&&!lt&&bt(o)!=null?hm(bt(o)):'';const meta=[todoTab!=='d'||lt?when(o):'',g?g.title:''].filter(Boolean).join(' · ');
     return `<div class="li${o.done?' dn':''}"${!o.done&&!lt?` data-oid="${esc(o.id)}"`:''}><button class="cb${o.done?' on':''}" data-tg="${esc(o.id)}" aria-label="완료">${o.done?IC.big:''}</button><i class="dot" style="background:${cOf(o)}"></i>
-    <button class="tx" ${view==='today'&&!o.done?'data-ins':'data-ed'}="${esc(o.id)}" title="${view==='today'&&!o.done?'누르면 시간표에 넣어요':''}"><b>${esc(o.title)}</b>${meta||o.rep||(o.from==='n'&&o.scope!=='n')?`<small>${o.rep?IC.rep+' ':''}${esc(meta)}${o.from==='n'&&o.scope!=='n'?(meta?' · ':'')+'기한 없음에서':''}${badges(o)}</small>`:''}</button>${todoTab==='n'&&!o.done?`<button class="mvb" data-tod="${esc(o.id)}">${cur===today()?'오늘로':md(cur)+'로'}</button>`:''}${view==='today'&&!o.done?`<button class="pp" data-ed="${esc(o.id)}" aria-label="수정" title="수정"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>`};
+    <button class="tx" ${view==='today'&&!o.done?'data-ins':'data-ed'}="${esc(o.id)}" title="${view==='today'&&!o.done?'누르면 시간표에 넣어요':''}"><b>${esc(o.title)}</b>${meta||o.rep?`<small>${o.rep?IC.rep+' ':''}${esc(meta)}${badges(o)}</small>`:''}</button>${todoTab==='n'&&!o.done?`<button class="mvb" data-tod="${esc(o.id)}">${cur===today()?'오늘로':md(cur)+'로'}</button>`:''}${view==='today'&&!o.done?`<button class="pp" data-ed="${esc(o.id)}" aria-label="수정" title="수정"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>`:''}${lt?`<button class="lk" data-today="${esc(o.id)}">오늘로</button>`:''}${t?`<span class="tm">${t}</span>`:''}</div>`};
   const lab={d:d!==td?md(d):'오늘',w:'이번 주',f:'기한 할당',n:'기한 없음'};
   const empty={d:'할 일 없음',w:'할 일 없음',f:'할 일 없음',n:'할 일 없음'};
   return `<div class="ch"><h2>할 일</h2><span class="sp"></span><button class="lk" data-add="${todoTab}">${IC.plus}할 일</button></div>
@@ -1492,6 +1492,8 @@ function openItem(o){
   const isNew=!o.id||!DOC[o.id];o={scope:'d',date:cur,type:'task',...o};
   const L=lnk(o),wk=mon(o.date||cur);
   const pb=isTask(o)&&o.id?items().filter(b=>b.type==='block'&&b.link===o.id&&b.date===o.date&&b.start!=null).sort((a,b)=>a.start-b.start)[0]:null;
+  const pa=isTask(o)&&o.id?items().filter(b=>b.type==='block'&&b.link===o.id&&b.date===o.date&&b.actualStart!=null).sort((a,b)=>a.actualStart-b.actualStart)[0]:null;
+  const as0=isTask(o)?(pa?pa.actualStart:null):o.actualStart,ae0=isTask(o)?(pa?pa.actualEnd:null):o.actualEnd;
   const ps=isTask(o)?(o.start??(pb?pb.start:null)):o.start,pe=isTask(o)?(o.end??(pb?pb.end:null)):o.end;
   const cands=items().filter(x=>isTask(x)&&(x.id===o.link||(!x.done&&!(x.scope==='d'&&x.date!==(o.date||cur))&&!(x.scope==='w'&&x.week!==wk))));
   modal(`<h2>${o.type==='event'?(isNew?'일정 추가':'일정 수정'):(isNew?'추가하기':'수정하기')}</h2>
@@ -1504,7 +1506,7 @@ function openItem(o){
    <label>날짜<input type="date" id="e-d" value="${esc(o.date||cur)}"></label></div>
   <div class="two g-tm"><label>계획 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-s" step="600" value="${ps!=null?hm(ps):''}"></label><label>계획 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-e" step="600" value="${pe!=null?hm(pe):''}"></label></div>
   <label class="chk"><input type="checkbox" id="e-dn"${o.done?' checked':''}> <span id="e-dnl">완료했어요</span></label>
-  <div class="two g-tm g-ta"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${o.actualStart!=null?hm(o.actualStart):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${o.actualEnd!=null?hm(o.actualEnd):''}"></label></div>
+  <div class="two g-tm g-ta"><label>실제 시작<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-as" step="600" value="${as0!=null?hm(as0):''}"></label><label>실제 끝<input type="text" inputmode="numeric" autocomplete="off" placeholder="예: 13:30" class="t24" id="e-ae" step="600" value="${ae0!=null?hm(ae0):''}"></label></div>
   ${palH(o.color||'')}
   <div class="ck2 g-t"><label class="chk"><input type="checkbox" id="e-cal"${o.cal?' checked':''}> 캘린더</label></div>
   <label class="g-t">예상 시간 (분)<input id="e-est" inputmode="numeric" placeholder="60" value="${o.est||''}"></label>
@@ -1521,8 +1523,8 @@ function openItem(o){
     ov.querySelectorAll('.g-t').forEach(e=>e.hidden=t!=='task');
     ov.querySelectorAll('.g-b').forEach(e=>e.hidden=t!=='block');
     ov.querySelectorAll('.g-dd').forEach(e=>e.hidden=t==='block');
-    ov.querySelectorAll('.g-tm').forEach(e=>e.hidden=t==='task'&&v('e-sc')!=='d');
-    ov.querySelectorAll('.g-ta').forEach(e=>e.hidden=t==='task'||t==='event');
+    ov.querySelectorAll('.g-tm').forEach(e=>e.hidden=t==='task'&&(!e.classList.contains('g-ta')||v('e-sc')!=='d'));
+    ov.querySelectorAll('.g-ta').forEach(e=>e.hidden=t==='event'||(t==='task'&&v('e-sc')!=='d'));
     {const dn=$('#e-dn');if(dn&&dn.closest('label'))dn.closest('label').hidden=t==='event'}
     ov.querySelectorAll('.g-ev').forEach(e=>e.hidden=t!=='event');
     ov.querySelectorAll('.g-g').forEach(e=>e.hidden=!!lk);
@@ -1535,13 +1537,14 @@ function openItem(o){
     $('#e-estok').onclick=()=>{$('#e-est').value=f.m;h.hidden=true}};
   ['e-est','e-t'].forEach(i=>{const x=$('#'+i);if(x)x.addEventListener('input',estH)});ov.querySelectorAll('.pal button').forEach(b=>b.addEventListener('click',()=>setTimeout(estH)));
   ov.querySelector('#e-ty').addEventListener('click',()=>setTimeout(()=>{upd();estH()}));setTimeout(estH);$('#e-l').onchange=upd;$('#e-sc').addEventListener('change',upd);upd();
+  ['e-as','e-ae'].forEach(i=>{const x=$('#'+i);if(x)x.addEventListener('input',()=>{if(ty()==='task'&&x.value.trim())$('#e-dn').checked=true})});
   $('#e-dn').addEventListener('change',()=>{if(ty()==='task')return;const as=$('#e-as'),ae=$('#e-ae');
     if($('#e-dn').checked){if(!as.value.trim()&&!ae.value.trim()){as.value=$('#e-s').value;ae.value=$('#e-e').value}}
     else{as.value='';ae.value=''}});
   $('#mf').onsubmit=e=>{e.preventDefault();const T=ty(),lk=T==='block'?v('e-l'):'';
     const t=lk&&DOC[lk]?DOC[lk].title:v('e-t').trim();if(!t){$('#e-t').focus();return}
     const sc=T==='task'?v('e-sc'):'d',date=v('e-d')||cur;let s=toM(v('e-s')),en=toM(v('e-e')),as=toM(v('e-as')),ae=toM(v('e-ae'));
-    if(T==='task'){as=ae=null;if(sc!=='d')s=en=null}
+    if(T==='task'){s=en=null;if(sc!=='d')as=ae=null}
     if(s!=null&&en!=null&&en<=s&&en<=360)en+=1440;if(as!=null&&ae!=null&&ae<=as&&ae<=360)ae+=1440;
     if(s!=null&&(en==null||en<=s))en=Math.min(1800,s+60);if(s==null)en=null;
     if(as!=null&&(ae==null||ae<=as))ae=Math.min(1800,as+60);if(as==null)ae=null;
@@ -1563,12 +1566,13 @@ function openItem(o){
     batch(()=>{
     const from=T!=='task'||sc==='n'?null:(!isNew&&o.scope==='n')?'n':(o.from||null);
     save({...o,kind:'item',id,ord:o.ord||Date.now(),title:t.slice(0,120),type:T,link:lk,scope:sc,from,date:sc==='d'?date:'',week:sc==='w'?mon(date):'',
-      start:sc==='d'&&!tk?s:null,end:sc==='d'&&!tk?en:null,done,actualStart:sc==='d'?as:null,actualEnd:sc==='d'?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:false,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
+      start:sc==='d'&&!tk?s:null,end:sc==='d'&&!tk?en:null,done:tk&&as!=null?true:done,actualStart:sc==='d'&&!tk?as:null,actualEnd:sc==='d'&&!tk?ae:null,goal:lk?'':v('e-g'),color:pv(),deadline:false,cal:T==='task'&&$('#e-cal').checked,dday:T!=='block'&&$('#e-ddy').checked,
       imp:T==='task'&&$('#e-imp').checked,note:v('e-note').trim().slice(0,500),est:T==='task'?Math.max(0,Math.min(720,parseInt(v('e-est'))||0)):0,prep:T==='event'?(parseFloat(v('e-prep'))||0):0,urg:T==='task'&&!!o.urg,mx:T==='task'&&(o.mx||$('#e-imp').checked),
       post:(o.post||0)+(!isNew&&isTask(o)&&T==='task'&&o.scope==='d'&&o.date&&((sc==='d'&&date>o.date)||sc!=='d')?1:0)});
-    if(tk){const b=pb&&!isNew?DOC[pb.id]:null;
-      if(s!=null&&sc==='d'){if(b)save({...b,date,start:s,end:en});else save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:id,title:t.slice(0,120),scope:'d',date,week:'',start:s,end:en,actualStart:null,actualEnd:null,done:false,goal:'',color:''})}
-      else if(b&&(ps!=null))drop(b.id)}
+    if(tk&&!isNew||tk&&as!=null){const b=pa?DOC[pa.id]:(pb?DOC[pb.id]:null);
+      if(as!=null&&sc==='d'){if(b)save({...b,date,actualStart:as,actualEnd:ae,done:true});
+        else save({kind:'item',type:'block',id:nid(),ord:Date.now(),link:id,title:t.slice(0,120),scope:'d',date,week:'',start:null,end:null,actualStart:as,actualEnd:ae,done:true,goal:'',color:''})}
+      else if(pa&&DOC[pa.id]){const x=DOC[pa.id];if(x.start==null)drop(x.id);else save({...x,actualStart:null,actualEnd:null,done:false})}}
     });close();if(planAfter){planAfter=false;setTimeout(()=>openPrep(DOC[id]),300)}};
   let planAfter=false;
   const mkp=$('#e-mkp');if(mkp)mkp.onclick=()=>{if(!(parseFloat(v('e-prep'))>0)){$('#e-prep').focus();return}planAfter=true;$('#mf').requestSubmit()};
